@@ -14,7 +14,7 @@ class Settings(BaseSettings):
 
     # Gemini API
     gemini_api_key: str = ""
-    gemini_text_model: str = "gemini-2.5-flash"
+    gemini_text_model: str = "gemini-3.5-flash-lite"
     gemini_image_model: str = "imagen-3.0-generate-002"
 
     # Storage paths
