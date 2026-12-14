@@ -6,7 +6,7 @@ import logging
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 
 from config import get_settings
 from schemas.book_schema import (
@@ -36,6 +36,83 @@ app = FastAPI(
     ),
     version="1.0.0",
 )
+
+
+@app.get("/", response_class=HTMLResponse)
+def dashboard() -> HTMLResponse:
+    """Painel simples para acompanhar JSONs, imagens e PDFs gerados."""
+    settings = get_settings()
+    books = sorted(settings.books_dir.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True)
+    pdfs = sorted(settings.pdfs_dir.glob("*.pdf"), key=lambda p: p.stat().st_mtime, reverse=True)
+    vol_dirs = sorted([d for d in settings.images_dir.iterdir() if d.is_dir()])
+
+    books_html = "".join(
+        f'<li><a href="/download-book/{b.name}" target="_blank">{b.name}</a> '
+        f'<small>({b.stat().st_size // 1024} KB)</small></li>'
+        for b in books
+    ) or "<li><em>Nenhum roteiro gerado ainda.</em></li>"
+
+    pdfs_html = "".join(
+        f'<li><a href="/download-pdf/{p.name}" target="_blank">{p.name}</a> '
+        f'<small>({p.stat().st_size // 1024} KB)</small></li>'
+        for p in pdfs
+    ) or "<li><em>Nenhum PDF compilado ainda.</em></li>"
+
+    imgs_html = "".join(
+        f"<li><strong>{d.name}</strong>: {len(list(d.glob('*.png')))} imagens 300 DPI</li>"
+        for d in vol_dirs
+    ) or "<li><em>Nenhuma imagem gerada ainda.</em></li>"
+
+    html = f"""<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KDP Devotional Builder — Painel</title>
+  <style>
+    body {{ font-family: system-ui, -apple-system, sans-serif; max-width: 900px; margin: 32px auto; padding: 0 16px; color: #111; background: #f8fafc; }}
+    .card {{ background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; margin-bottom: 18px; }}
+    h1 {{ font-size: 1.5rem; margin-bottom: 6px; }}
+    h2 {{ font-size: 1.1rem; margin-top: 0; }}
+    .badge {{ display: inline-block; background: #dcfce7; color: #166534; padding: 3px 10px; border-radius: 999px; font-size: 0.85rem; font-weight: 600; }}
+    a {{ color: #2563eb; text-decoration: none; }}
+    a:hover {{ text-decoration: underline; }}
+    ul {{ line-height: 1.8; }}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>KDP Bible Devotional &amp; Coloring Book Builder</h1>
+    <span class="badge">Online</span>
+    <p>Texto: <code>{settings.gemini_text_model}</code> | Imagem: <code>{settings.gemini_image_model}</code></p>
+    <p><a href="/docs">Abrir Swagger UI (/docs)</a> &bull; <a href="/health">Health JSON (/health)</a> &bull; <a href="/">Atualizar</a></p>
+  </div>
+  <div class="card">
+    <h2>PDFs Compilados (/app/data/pdfs)</h2>
+    <ul>{pdfs_html}</ul>
+  </div>
+  <div class="card">
+    <h2>Roteiros JSON (/app/data/books)</h2>
+    <ul>{books_html}</ul>
+  </div>
+  <div class="card">
+    <h2>Ilustrações 300 DPI (/app/data/images)</h2>
+    <ul>{imgs_html}</ul>
+  </div>
+</body>
+</html>"""
+    return HTMLResponse(content=html)
+
+
+@app.get("/download-book/{filename}")
+def download_book(filename: str) -> FileResponse:
+    """Baixa um JSON gerado em /app/data/books."""
+    settings = get_settings()
+    safe_name = Path(filename).name
+    book_path = settings.books_dir / safe_name
+    if not book_path.exists():
+        raise HTTPException(status_code=404, detail=f"Book JSON '{safe_name}' not found.")
+    return FileResponse(path=str(book_path), media_type="application/json", filename=safe_name)
 
 
 @app.get("/health")

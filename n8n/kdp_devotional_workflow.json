@@ -44,7 +44,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "http://kdp-devotional-builder:8000/generate-pt",
+        "url": "https://kdp.elevivecamisetas.com.br/generate-pt",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={\n  \"volume_number\": {{ $json.volume_number }},\n  \"theme\": \"{{ $json.theme }}\",\n  \"num_days\": {{ $json.num_days }},\n  \"save_to_disk\": true\n}",
@@ -75,7 +75,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "http://kdp-devotional-builder:8000/sync-en",
+        "url": "https://kdp.elevivecamisetas.com.br/sync-en",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ book_pt: $json.body.book_pt ? $json.body.book_pt : $json.body, save_to_disk: true }) }}",
@@ -92,7 +92,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "http://kdp-devotional-builder:8000/generate-images",
+        "url": "https://kdp.elevivecamisetas.com.br/generate-images",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ book: $json, overwrite: false }) }}",
@@ -109,7 +109,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "http://kdp-devotional-builder:8000/build-pdf",
+        "url": "https://kdp.elevivecamisetas.com.br/build-pdf",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ book: $json, draft_mode: false, languages: [\"pt\", \"en\"] }) }}",
