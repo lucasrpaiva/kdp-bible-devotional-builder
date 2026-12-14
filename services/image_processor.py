@@ -49,16 +49,16 @@ class ImageProcessorService:
         day: DevotionalDayBilingual,
         character_sheets: list[CharacterSheet],
     ) -> str:
-        """Combine fixed style, character sheets, chronological guardrails, and scene prompt."""
-        chars_block = "\n".join(
-            f"- {cs.name}: {cs.visual_description_en}" for cs in character_sheets
+        """Put the scene first so models never truncate it, followed by character consistency and style."""
+        chars_inline = "; ".join(
+            f"{cs.name}: {cs.visual_description_en}" for cs in character_sheets
         )
         return (
-            f"{COLORING_BOOK_STYLE_PREFIX}\n\n"
-            f"RECURRING CHARACTERS (keep appearance 100% consistent):\n{chars_block}\n\n"
-            f"SCENE TO ILLUSTRATE:\n{day.scene_prompt_en}\n\n"
-            f"CHRONOLOGICAL ACCURACY RULES:\n{day.audit.visual_accuracy_notes}\n\n"
-            f"CONSTRAINTS:\n{NEGATIVE_CONSTRAINTS}"
+            f"{COLORING_BOOK_STYLE_PREFIX} "
+            f"Scene: {day.scene_prompt_en} "
+            f"Characters: {chars_inline}. "
+            f"Rules: {day.audit.visual_accuracy_notes}. "
+            f"{NEGATIVE_CONSTRAINTS}"
         )
 
     def generate_raw_image(self, prompt: str, max_attempts: int = 4, seed: int = 42) -> bytes:
@@ -218,11 +218,24 @@ class ImageProcessorService:
         offset_y = (target_h - new_h) // 2
         canvas[offset_y : offset_y + new_h, offset_x : offset_x + new_w] = resized
 
-        # Light denoising before thresholding to avoid jagged salt-and-pepper specks
+        # Light denoising before thresholding
         blurred = cv2.GaussianBlur(canvas, (3, 3), 0)
 
-        # Strict binary threshold: every pixel becomes strictly 0 (#000000) or 255 (#FFFFFF)
-        _, binary = cv2.threshold(blurred, thresh_val, 255, cv2.THRESH_BINARY)
+        # If background is mostly white (>= 65% light pixels), use crisp global binary threshold.
+        # Otherwise (shaded/colored AI output), use adaptive thresholding so backgrounds stay white
+        # and only outlines become black.
+        white_ratio = float(np.mean(blurred > 200))
+        if white_ratio >= 0.65:
+            _, binary = cv2.threshold(blurred, thresh_val, 255, cv2.THRESH_BINARY)
+        else:
+            binary = cv2.adaptiveThreshold(
+                blurred,
+                255,
+                cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
+                cv2.THRESH_BINARY,
+                25,
+                12,
+            )
 
         # Remove tiny isolated black noise specks via morphological closing on inverted mask
         kernel = np.ones((2, 2), np.uint8)
