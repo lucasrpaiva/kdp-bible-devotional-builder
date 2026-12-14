@@ -5,9 +5,11 @@ from __future__ import annotations
 import json
 import logging
 from copy import deepcopy
+from typing import Any
 
 from google import genai
 from google.genai import types
+from pydantic import BaseModel
 
 from config import Settings, get_settings
 from schemas.book_schema import (
@@ -71,6 +73,23 @@ NON-NEGOTIABLE BIBLICAL FIDELITY GUARDRAILS:
 """.strip()
 
 
+def _clean_schema_for_gemini(model_cls: type[BaseModel]) -> dict[str, Any]:
+    """Return a JSON schema dict stripped of `default` keys unsupported by Gemini API."""
+
+    def _strip_defaults(obj: Any) -> Any:
+        if isinstance(obj, dict):
+            return {
+                k: _strip_defaults(v)
+                for k, v in obj.items()
+                if k != "default"
+            }
+        if isinstance(obj, list):
+            return [_strip_defaults(item) for item in obj]
+        return obj
+
+    return _strip_defaults(model_cls.model_json_schema())
+
+
 class GeminiStoryService:
     """Service wrapping google-genai structured outputs for PT generation and EN sync."""
 
@@ -107,7 +126,7 @@ Instruções específicas:
             config=types.GenerateContentConfig(
                 system_instruction=SYSTEM_INSTRUCTION_PT,
                 response_mime_type="application/json",
-                response_schema=BookDraftPT,
+                response_schema=_clean_schema_for_gemini(BookDraftPT),
                 temperature=0.3,
             ),
         )
@@ -162,7 +181,7 @@ APPROVED PORTUGUESE JSON:
             config=types.GenerateContentConfig(
                 system_instruction=SYSTEM_INSTRUCTION_EN,
                 response_mime_type="application/json",
-                response_schema=BookSyncENPayload,
+                response_schema=_clean_schema_for_gemini(BookSyncENPayload),
                 temperature=0.25,
             ),
         )
