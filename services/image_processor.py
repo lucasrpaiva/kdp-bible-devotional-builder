@@ -64,10 +64,9 @@ class ImageProcessorService:
                 if model_name.startswith("gemini-"):
                     resp = self.client.models.generate_content(
                         model=model_name,
-                        contents=prompt,
+                        contents=f"{prompt}\n\nAspect ratio: vertical 3:4 portrait orientation.",
                         config=types.GenerateContentConfig(
                             response_modalities=["IMAGE"],
-                            image_config=types.ImageConfig(aspect_ratio="3:4"),
                         ),
                     )
                     for part in resp.candidates[0].content.parts:
