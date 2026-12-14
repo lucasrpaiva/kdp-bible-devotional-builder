@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import io
+import json
 import logging
 import time
+import urllib.parse
+import urllib.request
 from pathlib import Path
 
 import cv2
@@ -28,6 +31,10 @@ NEGATIVE_CONSTRAINTS = (
     "Strictly NO text, NO letters, NO words, NO numbers, NO speech bubbles, "
     "NO borders or frames, NO cross-hatching, NO gradients, NO gray tones, NO shadows."
 )
+
+
+def json_dumps_bytes(obj: dict[str, object]) -> bytes:
+    return json.dumps(obj).encode("utf-8")
 
 
 class ImageProcessorService:
@@ -54,7 +61,75 @@ class ImageProcessorService:
             f"CONSTRAINTS:\n{NEGATIVE_CONSTRAINTS}"
         )
 
-    def generate_raw_image(self, prompt: str, max_attempts: int = 4) -> bytes:
+    def generate_raw_image(self, prompt: str, max_attempts: int = 4, seed: int = 42) -> bytes:
+        """Generate a 3:4 illustration using the configured provider (pollinations, huggingface, or gemini)."""
+        provider = self.settings.image_provider.lower().strip()
+        if provider == "pollinations":
+            return self._generate_pollinations(prompt, seed=seed, max_attempts=max_attempts)
+        if provider == "huggingface":
+            return self._generate_huggingface(prompt, max_attempts=max_attempts)
+        return self._generate_gemini_or_imagen(prompt, max_attempts=max_attempts)
+
+    def _generate_pollinations(self, prompt: str, seed: int = 42, max_attempts: int = 4) -> bytes:
+        """Free image generation via Pollinations.ai (no API key required)."""
+        compact_prompt = " ".join(prompt.split())[:900]
+        encoded = urllib.parse.quote(compact_prompt, safe="")
+        url = (
+            f"https://image.pollinations.ai/prompt/{encoded}"
+            f"?width=768&height=1024&nologo=true&model={self.settings.pollinations_model}&seed={seed}"
+        )
+        delay = 3.0
+        for attempt in range(1, max_attempts + 1):
+            try:
+                req = urllib.request.Request(url, headers={"User-Agent": "KDP-Devotional-Builder/1.0"})
+                with urllib.request.urlopen(req, timeout=60) as resp:
+                    data = resp.read()
+                if not data:
+                    raise RuntimeError("Pollinations returned empty image bytes.")
+                return data
+            except Exception as exc:
+                if attempt == max_attempts:
+                    raise
+                logger.warning(
+                    "Pollinations error (attempt %d/%d): %s. Retrying in %.1fs...",
+                    attempt,
+                    max_attempts,
+                    str(exc)[:120],
+                    delay,
+                )
+                time.sleep(delay)
+                delay *= 2
+        raise RuntimeError("Unreachable")
+
+    def _generate_huggingface(self, prompt: str, max_attempts: int = 3) -> bytes:
+        """Free-tier image generation via Hugging Face Inference API (requires HF_TOKEN)."""
+        if not self.settings.hf_token:
+            raise RuntimeError("HF_TOKEN is required when IMAGE_PROVIDER=huggingface.")
+        url = f"https://router.huggingface.co/hf-inference/models/{self.settings.hf_image_model}"
+        payload = json_dumps_bytes({"inputs": prompt})
+        delay = 5.0
+        for attempt in range(1, max_attempts + 1):
+            try:
+                req = urllib.request.Request(
+                    url,
+                    data=payload,
+                    headers={
+                        "Authorization": f"Bearer {self.settings.hf_token}",
+                        "Content-Type": "application/json",
+                    },
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=90) as resp:
+                    return resp.read()
+            except Exception as exc:
+                if attempt == max_attempts:
+                    raise
+                logger.warning("HuggingFace error (attempt %d/%d): %s", attempt, max_attempts, str(exc)[:120])
+                time.sleep(delay)
+                delay *= 2
+        raise RuntimeError("Unreachable")
+
+    def _generate_gemini_or_imagen(self, prompt: str, max_attempts: int = 4) -> bytes:
         """Call Gemini/Imagen API to generate a single 3:4 PNG illustration with retry."""
         model_name = self.settings.gemini_image_model
         delay = 3.0
@@ -186,7 +261,10 @@ class ImageProcessorService:
                 book.volume_number,
                 day.day_number,
             )
-            raw_bytes = self.generate_raw_image(prompt)
+            raw_bytes = self.generate_raw_image(
+                prompt,
+                seed=book.volume_number * 100 + day.day_number,
+            )
             self.process_to_kdp_lineart(raw_bytes, out_path)
             day.image_filename = str(out_path)
 

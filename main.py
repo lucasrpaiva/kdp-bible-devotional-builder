@@ -197,6 +197,7 @@ def health_check() -> dict[str, str]:
         "status": "ok",
         "data_dir": str(settings.data_dir),
         "text_model": settings.gemini_text_model,
+        "image_provider": settings.image_provider,
         "image_model": settings.gemini_image_model,
     }
 
