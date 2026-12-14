@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import logging
+import time
 from pathlib import Path
 
 import cv2
@@ -53,24 +54,60 @@ class ImageProcessorService:
             f"CONSTRAINTS:\n{NEGATIVE_CONSTRAINTS}"
         )
 
-    def generate_raw_image(self, prompt: str) -> bytes:
-        """Call Gemini Imagen API to generate a single 3:4 PNG illustration."""
-        result = self.client.models.generate_images(
-            model=self.settings.gemini_image_model,
-            prompt=prompt,
-            config=types.GenerateImagesConfig(
-                number_of_images=1,
-                aspect_ratio="3:4",
-                output_mime_type="image/png",
-            ),
-        )
-        if not result.generated_images:
-            raise RuntimeError("Imagen API returned no images.")
+    def generate_raw_image(self, prompt: str, max_attempts: int = 4) -> bytes:
+        """Call Gemini/Imagen API to generate a single 3:4 PNG illustration with retry."""
+        model_name = self.settings.gemini_image_model
+        delay = 3.0
 
-        image_bytes = result.generated_images[0].image.image_bytes
-        if not image_bytes:
-            raise RuntimeError("Imagen API returned empty image bytes.")
-        return image_bytes
+        for attempt in range(1, max_attempts + 1):
+            try:
+                if model_name.startswith("gemini-"):
+                    resp = self.client.models.generate_content(
+                        model=model_name,
+                        contents=prompt,
+                        config=types.GenerateContentConfig(
+                            response_modalities=["IMAGE"],
+                            image_config=types.ImageConfig(aspect_ratio="3:4"),
+                        ),
+                    )
+                    for part in resp.candidates[0].content.parts:
+                        if part.inline_data and part.inline_data.data:
+                            return part.inline_data.data
+                    raise RuntimeError(f"Model {model_name} returned no inline image data.")
+
+                result = self.client.models.generate_images(
+                    model=model_name,
+                    prompt=prompt,
+                    config=types.GenerateImagesConfig(
+                        number_of_images=1,
+                        aspect_ratio="3:4",
+                        output_mime_type="image/png",
+                    ),
+                )
+                if not result.generated_images:
+                    raise RuntimeError("Imagen API returned no images.")
+                image_bytes = result.generated_images[0].image.image_bytes
+                if not image_bytes:
+                    raise RuntimeError("Imagen API returned empty image bytes.")
+                return image_bytes
+            except Exception as exc:
+                msg = str(exc)
+                is_transient = any(
+                    code in msg for code in ("503", "429", "UNAVAILABLE", "RESOURCE_EXHAUSTED")
+                )
+                if not is_transient or attempt == max_attempts:
+                    raise
+                logger.warning(
+                    "Transient image API error (attempt %d/%d): %s. Retrying in %.1fs...",
+                    attempt,
+                    max_attempts,
+                    msg[:120],
+                    delay,
+                )
+                time.sleep(delay)
+                delay *= 2
+
+        raise RuntimeError("Unreachable")
 
     def process_to_kdp_lineart(
         self,

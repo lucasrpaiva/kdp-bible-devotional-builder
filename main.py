@@ -201,6 +201,20 @@ def health_check() -> dict[str, str]:
     }
 
 
+@app.get("/models")
+def list_available_models() -> dict[str, list[str]]:
+    """Lista os modelos disponíveis na GEMINI_API_KEY configurada."""
+    from google import genai
+
+    settings = get_settings()
+    client = genai.Client(api_key=settings.gemini_api_key)
+    models = [m.name for m in client.models.list()]
+    image_models = [
+        m for m in models if any(k in m.lower() for k in ("imagen", "image"))
+    ]
+    return {"image_models": image_models, "all_models_count": [str(len(models))]}
+
+
 @app.post("/generate-pt", response_model=BookDraftPT)
 def generate_pt(request: GeneratePTRequest) -> BookDraftPT:
     """
