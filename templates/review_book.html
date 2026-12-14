@@ -116,7 +116,9 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(bookData)
         });
-        const data = await res.json();
+        const rawText = await res.text();
+        let data;
+        try { data = JSON.parse(rawText); } catch { data = { detail: rawText.slice(0, 200) }; }
         if (!res.ok) throw new Error(data.detail || "Erro ao salvar");
         setStatus("Alterações salvas em " + FILENAME + "!");
       } catch (err) {
@@ -137,7 +139,9 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ resume_url: resumeUrl, book_pt: bookData })
         });
-        const data = await res.json();
+        const rawText = await res.text();
+        let data;
+        try { data = JSON.parse(rawText); } catch { data = { detail: rawText.slice(0, 200) }; }
         if (!res.ok) throw new Error(data.detail || "Erro ao aprovar");
         setStatus("Aprovado! O n8n retomou o workflow: " + JSON.stringify(data.n8n_response));
       } catch (err) {

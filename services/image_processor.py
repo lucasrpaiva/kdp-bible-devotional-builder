@@ -68,6 +68,8 @@ class ImageProcessorService:
             return self._generate_pollinations(prompt, seed=seed, max_attempts=max_attempts)
         if provider == "huggingface":
             return self._generate_huggingface(prompt, max_attempts=max_attempts)
+        if provider == "cloudflare":
+            return self._generate_cloudflare(prompt, max_attempts=max_attempts)
         return self._generate_gemini_or_imagen(prompt, max_attempts=max_attempts)
 
     def _generate_pollinations(self, prompt: str, seed: int = 42, max_attempts: int = 4) -> bytes:
@@ -102,29 +104,66 @@ class ImageProcessorService:
         raise RuntimeError("Unreachable")
 
     def _generate_huggingface(self, prompt: str, max_attempts: int = 3) -> bytes:
-        """Free-tier image generation via Hugging Face Inference API (requires HF_TOKEN)."""
+        """Free-tier image generation via Hugging Face InferenceClient (requires HF_TOKEN)."""
         if not self.settings.hf_token:
             raise RuntimeError("HF_TOKEN is required when IMAGE_PROVIDER=huggingface.")
-        url = f"https://router.huggingface.co/hf-inference/models/{self.settings.hf_image_model}"
-        payload = json_dumps_bytes({"inputs": prompt})
+        from huggingface_hub import InferenceClient
+
+        client = InferenceClient(api_key=self.settings.hf_token)
         delay = 5.0
+        for attempt in range(1, max_attempts + 1):
+            try:
+                pil_img = client.text_to_image(
+                    prompt=prompt,
+                    model=self.settings.hf_image_model,
+                )
+                buf = io.BytesIO()
+                pil_img.save(buf, format="PNG")
+                return buf.getvalue()
+            except Exception as exc:
+                if attempt == max_attempts:
+                    raise
+                logger.warning("HuggingFace error (attempt %d/%d): %s", attempt, max_attempts, str(exc)[:120])
+                time.sleep(delay)
+                delay *= 2
+        raise RuntimeError("Unreachable")
+
+    def _generate_cloudflare(self, prompt: str, max_attempts: int = 3) -> bytes:
+        """Free-tier image generation via Cloudflare Workers AI (10,000 Neurons/day free)."""
+        import base64
+
+        if not self.settings.cloudflare_account_id or not self.settings.cloudflare_api_token:
+            raise RuntimeError(
+                "CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN are required when IMAGE_PROVIDER=cloudflare."
+            )
+        url = (
+            f"https://api.cloudflare.com/client/v4/accounts/"
+            f"{self.settings.cloudflare_account_id}/ai/run/{self.settings.cloudflare_image_model}"
+        )
+        payload = json_dumps_bytes({"prompt": prompt})
+        delay = 4.0
         for attempt in range(1, max_attempts + 1):
             try:
                 req = urllib.request.Request(
                     url,
                     data=payload,
                     headers={
-                        "Authorization": f"Bearer {self.settings.hf_token}",
+                        "Authorization": f"Bearer {self.settings.cloudflare_api_token}",
                         "Content-Type": "application/json",
                     },
                     method="POST",
                 )
                 with urllib.request.urlopen(req, timeout=90) as resp:
-                    return resp.read()
+                    raw = resp.read()
+                parsed = json.loads(raw.decode("utf-8"))
+                b64_img = parsed.get("result", {}).get("image")
+                if not b64_img:
+                    raise RuntimeError(f"Unexpected Cloudflare AI response: {raw[:200]!r}")
+                return base64.b64decode(b64_img)
             except Exception as exc:
                 if attempt == max_attempts:
                     raise
-                logger.warning("HuggingFace error (attempt %d/%d): %s", attempt, max_attempts, str(exc)[:120])
+                logger.warning("Cloudflare AI error (attempt %d/%d): %s", attempt, max_attempts, str(exc)[:120])
                 time.sleep(delay)
                 delay *= 2
         raise RuntimeError("Unreachable")

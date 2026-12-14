@@ -172,8 +172,16 @@ def approve_and_resume_n8n(filename: str, payload: ApproveN8nRequest) -> dict[st
     book_json_str = payload.book_pt.model_dump_json(indent=2)
     book_path.write_text(book_json_str, encoding="utf-8")
 
+    target_url = payload.resume_url.strip()
+    if target_url.startswith("https://n8n.elevivecamisetas.com.br/"):
+        target_url = target_url.replace(
+            "https://n8n.elevivecamisetas.com.br/",
+            "http://host.docker.internal:5678/",
+            1,
+        )
+
     req = urllib.request.Request(
-        payload.resume_url,
+        target_url,
         data=book_json_str.encode("utf-8"),
         headers={"Content-Type": "application/json"},
         method="POST",

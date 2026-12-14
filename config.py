@@ -17,11 +17,14 @@ class Settings(BaseSettings):
     gemini_text_model: str = "gemini-3.5-flash-lite"
     gemini_image_model: str = "gemini-3.1-flash-image"
 
-    # Image provider: "pollinations" (free, no key), "huggingface" (free tier w/ HF_TOKEN), or "gemini"
+    # Image provider: "huggingface", "cloudflare", "pollinations", or "gemini"
     image_provider: str = "pollinations"
     pollinations_model: str = "flux"
     hf_token: str = ""
     hf_image_model: str = "black-forest-labs/FLUX.1-schnell"
+    cloudflare_account_id: str = ""
+    cloudflare_api_token: str = ""
+    cloudflare_image_model: str = "@cf/black-forest-labs/flux-1-schnell"
 
     # Storage paths
     data_dir: Path = Path("/app/data")
