@@ -172,30 +172,37 @@ def approve_and_resume_n8n(filename: str, payload: ApproveN8nRequest) -> dict[st
     book_json_str = payload.book_pt.model_dump_json(indent=2)
     book_path.write_text(book_json_str, encoding="utf-8")
 
-    target_url = payload.resume_url.strip()
-    if target_url.startswith("https://n8n.elevivecamisetas.com.br/"):
-        target_url = target_url.replace(
-            "https://n8n.elevivecamisetas.com.br/",
-            "http://host.docker.internal:5678/",
-            1,
-        )
+    raw_url = payload.resume_url.strip()
+    candidate_urls = [raw_url]
+    if raw_url.startswith("https://n8n.elevivecamisetas.com.br/"):
+        path_part = raw_url[len("https://n8n.elevivecamisetas.com.br/") :]
+        candidate_urls = [
+            f"http://n8n-e5ci1drdqxwgjidkkyg2awxs:5678/{path_part}",
+            f"http://172.17.0.1:5678/{path_part}",
+            raw_url,
+        ]
 
-    req = urllib.request.Request(
-        target_url,
-        data=book_json_str.encode("utf-8"),
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=20) as resp:
-            body = resp.read().decode("utf-8")
-            try:
-                parsed = json.loads(body)
-            except json.JSONDecodeError:
-                parsed = body
-            return {"status": "approved", "n8n_response": parsed}
-    except Exception as exc:
-        raise HTTPException(status_code=502, detail=f"Falha ao chamar n8n: {exc}") from exc
+    last_exc: Exception | None = None
+    for target_url in candidate_urls:
+        req = urllib.request.Request(
+            target_url,
+            data=book_json_str.encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                body = resp.read().decode("utf-8")
+                try:
+                    parsed = json.loads(body)
+                except json.JSONDecodeError:
+                    parsed = body
+                return {"status": "approved", "n8n_response": parsed}
+        except Exception as exc:
+            last_exc = exc
+            logger.warning("Failed calling n8n at %s: %s", target_url, exc)
+
+    raise HTTPException(status_code=502, detail=f"Falha ao chamar n8n: {last_exc}") from last_exc
 
 
 @app.get("/health")
