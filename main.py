@@ -64,10 +64,14 @@ def dashboard() -> HTMLResponse:
         for p in pdfs
     ) or "<li><em>Nenhum PDF compilado ainda.</em></li>"
 
-    imgs_html = "".join(
-        f"<li><strong>{d.name}</strong>: {len(list(d.glob('*.png')))} imagens 300 DPI</li>"
-        for d in vol_dirs
-    ) or "<li><em>Nenhuma imagem gerada ainda.</em></li>"
+    imgs_items = []
+    for d in vol_dirs:
+        for img in sorted(d.glob("*.png")):
+            imgs_items.append(
+                f'<li><a href="/view-image/{d.name}/{img.name}" target="_blank">'
+                f"{d.name}/{img.name}</a> <small>({img.stat().st_size // 1024} KB)</small></li>"
+            )
+    imgs_html = "".join(imgs_items) or "<li><em>Nenhuma imagem gerada ainda.</em></li>"
 
     html = f"""<!DOCTYPE html>
 <html lang="pt-BR">
@@ -119,6 +123,18 @@ def download_book(filename: str) -> FileResponse:
     if not book_path.exists():
         raise HTTPException(status_code=404, detail=f"Book JSON '{safe_name}' not found.")
     return FileResponse(path=str(book_path), media_type="application/json", filename=safe_name)
+
+
+@app.get("/view-image/{volume_dir}/{filename}")
+def view_image(volume_dir: str, filename: str) -> FileResponse:
+    """Visualiza ou baixa uma imagem 300 DPI gerada em /app/data/images."""
+    settings = get_settings()
+    safe_dir = Path(volume_dir).name
+    safe_name = Path(filename).name
+    img_path = settings.images_dir / safe_dir / safe_name
+    if not img_path.exists():
+        raise HTTPException(status_code=404, detail=f"Image '{safe_dir}/{safe_name}' not found.")
+    return FileResponse(path=str(img_path), media_type="image/png", filename=safe_name)
 
 
 class ApproveN8nRequest(BaseModel):
