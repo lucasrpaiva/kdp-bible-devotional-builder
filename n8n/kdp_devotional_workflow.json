@@ -1,0 +1,205 @@
+{
+  "name": "KDP Bible Devotional & Coloring Book Pipeline",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "a1b2c3d4-0001-4000-8000-000000000001",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "var-vol",
+              "name": "volume_number",
+              "value": 1,
+              "type": "number"
+            },
+            {
+              "id": "var-theme",
+              "name": "theme",
+              "value": "A História de Noé e a Arca - Gênesis 6 a 9",
+              "type": "string"
+            },
+            {
+              "id": "var-days",
+              "name": "num_days",
+              "value": 14,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0002-4000-8000-000000000002",
+      "name": "Configurar Volume",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [420, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://kdp-devotional-builder:8000/generate-pt",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"volume_number\": {{ $json.volume_number }},\n  \"theme\": \"{{ $json.theme }}\",\n  \"num_days\": {{ $json.num_days }},\n  \"save_to_disk\": true\n}",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "id": "a1b2c3d4-0003-4000-8000-000000000003",
+      "name": "1. Gerar Roteiro PT (NVI)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [660, 300]
+    },
+    {
+      "parameters": {
+        "resume": "webhook",
+        "httpMethod": "POST",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0004-4000-8000-000000000004",
+      "name": "2. Aguardar Aprovação Humana (Webhook)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [920, 300],
+      "webhookId": "kdp-pt-approval-webhook"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://kdp-devotional-builder:8000/sync-en",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ book_pt: $json.body.book_pt ? $json.body.book_pt : $json.body, save_to_disk: true }) }}",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "id": "a1b2c3d4-0005-4000-8000-000000000005",
+      "name": "3. Sincronizar EN (NIV)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1180, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://kdp-devotional-builder:8000/generate-images",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ book: $json, overwrite: false }) }}",
+        "options": {
+          "timeout": 600000
+        }
+      },
+      "id": "a1b2c3d4-0006-4000-8000-000000000006",
+      "name": "4. Gerar & Binarizar Imagens (300 DPI)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1440, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://kdp-devotional-builder:8000/build-pdf",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ book: $json, draft_mode: false, languages: [\"pt\", \"en\"] }) }}",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "id": "a1b2c3d4-0007-4000-8000-000000000007",
+      "name": "5. Compilar PDFs KDP (PT & EN)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1700, 300]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Configurar Volume",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Configurar Volume": {
+      "main": [
+        [
+          {
+            "node": "1. Gerar Roteiro PT (NVI)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1. Gerar Roteiro PT (NVI)": {
+      "main": [
+        [
+          {
+            "node": "2. Aguardar Aprovação Humana (Webhook)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2. Aguardar Aprovação Humana (Webhook)": {
+      "main": [
+        [
+          {
+            "node": "3. Sincronizar EN (NIV)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3. Sincronizar EN (NIV)": {
+      "main": [
+        [
+          {
+            "node": "4. Gerar & Binarizar Imagens (300 DPI)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4. Gerar & Binarizar Imagens (300 DPI)": {
+      "main": [
+        [
+          {
+            "node": "5. Compilar PDFs KDP (PT & EN)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "1.0.0",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": ["kdp", "devotional", "gemini", "weasyprint"]
+}

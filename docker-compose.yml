@@ -1,0 +1,27 @@
+services:
+  kdp-devotional-builder:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: kdp-devotional-builder
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - GEMINI_TEXT_MODEL=${GEMINI_TEXT_MODEL:-gemini-2.5-flash}
+      - GEMINI_IMAGE_MODEL=${GEMINI_IMAGE_MODEL:-imagen-3.0-generate-002}
+      - DATA_DIR=/app/data
+      - IMAGE_THRESHOLD=${IMAGE_THRESHOLD:-180}
+    volumes:
+      - kdp_data:/app/data
+    networks:
+      - coolify
+
+volumes:
+  kdp_data:
+    driver: local
+
+networks:
+  coolify:
+    external: true
