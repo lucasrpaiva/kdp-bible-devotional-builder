@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import urllib.request
+from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, HTMLResponse
@@ -42,75 +45,153 @@ app = FastAPI(
 )
 
 
+def _templates_env() -> Environment:
+    templates_dir = Path(__file__).resolve().parent / "templates"
+    return Environment(
+        loader=FileSystemLoader(str(templates_dir)),
+        autoescape=select_autoescape(["html", "xml"]),
+    )
+
+
+def _read_json_safe(path: Path, default: Any) -> Any:
+    if not path.exists():
+        return default
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return default
+
+
+def _record_activity(
+    volume_number: int,
+    title: str,
+    detail: str = "",
+    approval_state: str | None = None,
+    increment_edit: bool = False,
+) -> None:
+    """Persist lightweight volume approval state & activity timeline in /app/data/books."""
+    settings = get_settings()
+    now_str = datetime.now(timezone.utc).strftime("%d/%m %H:%M UTC")
+
+    activity_file = settings.books_dir / "activity_log.json"
+    activity: list[dict[str, Any]] = _read_json_safe(activity_file, [])
+    activity.insert(
+        0,
+        {
+            "timestamp": now_str,
+            "volume": volume_number,
+            "title": f"Vol. {volume_number:02d} — {title}",
+            "detail": detail,
+        },
+    )
+    activity_file.write_text(
+        json.dumps(activity[:30], ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+
+    if approval_state is not None or increment_edit:
+        status_file = settings.books_dir / "volume_status.json"
+        statuses: dict[str, dict[str, Any]] = _read_json_safe(status_file, {})
+        key = f"{volume_number:02d}"
+        entry = statuses.get(key, {"state": "pending_review", "edit_count": 0})
+        if approval_state is not None:
+            entry["state"] = approval_state
+        if increment_edit:
+            entry["edit_count"] = int(entry.get("edit_count", 0)) + 1
+        entry["updated_at"] = now_str
+        statuses[key] = entry
+        status_file.write_text(
+            json.dumps(statuses, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+
+
+def _extract_vol_num(name: str) -> int | None:
+    m = re.search(r"vol_(\d+)", name)
+    return int(m.group(1)) if m else None
+
+
 @app.get("/", response_class=HTMLResponse)
 def dashboard() -> HTMLResponse:
-    """Painel simples para acompanhar JSONs, imagens e PDFs gerados."""
+    """Painel visual para acompanhar volumes, alterações, aprovações, imagens e PDFs."""
     settings = get_settings()
-    books = sorted(settings.books_dir.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True)
-    pdfs = sorted(settings.pdfs_dir.glob("*.pdf"), key=lambda p: p.stat().st_mtime, reverse=True)
-    vol_dirs = sorted([d for d in settings.images_dir.iterdir() if d.is_dir()])
+    statuses: dict[str, dict[str, Any]] = _read_json_safe(
+        settings.books_dir / "volume_status.json", {}
+    )
+    activity: list[dict[str, Any]] = _read_json_safe(
+        settings.books_dir / "activity_log.json", []
+    )
 
-    books_html = "".join(
-        f'<li><a href="/download-book/{b.name}" target="_blank">{b.name}</a> '
-        f'<small>({b.stat().st_size // 1024} KB)</small>'
-        + (f' — <a href="/review/{b.name}"><strong>Revisar e Aprovar</strong></a>' if b.name.endswith("_pt_draft.json") else "")
-        + "</li>"
-        for b in books
-    ) or "<li><em>Nenhum roteiro gerado ainda.</em></li>"
+    vol_map: dict[int, dict[str, Any]] = {}
 
-    pdfs_html = "".join(
-        f'<li><a href="/download-pdf/{p.name}" target="_blank">{p.name}</a> '
-        f'<small>({p.stat().st_size // 1024} KB)</small></li>'
-        for p in pdfs
-    ) or "<li><em>Nenhum PDF compilado ainda.</em></li>"
+    def _ensure_vol(vnum: int) -> dict[str, Any]:
+        if vnum not in vol_map:
+            st = statuses.get(f"{vnum:02d}", {})
+            vol_map[vnum] = {
+                "volume_number": vnum,
+                "title": f"Volume {vnum}",
+                "theme": "",
+                "num_days": 0,
+                "has_pt_draft": False,
+                "pt_draft_file": None,
+                "has_bilingual": False,
+                "bilingual_file": None,
+                "approval_state": st.get("state", "pending_review"),
+                "edit_count": st.get("edit_count", 0),
+                "images": [],
+                "pdfs": [],
+            }
+        return vol_map[vnum]
 
-    imgs_items = []
-    for d in vol_dirs:
+    for b in sorted(settings.books_dir.glob("vol_*.json")):
+        vnum = _extract_vol_num(b.name)
+        if vnum is None:
+            continue
+        vol = _ensure_vol(vnum)
+        data = _read_json_safe(b, {})
+        if isinstance(data, dict):
+            vol["title"] = data.get("metadata_pt", {}).get("title") or vol["title"]
+            vol["theme"] = data.get("theme") or vol["theme"]
+            vol["num_days"] = data.get("num_days") or vol["num_days"]
+        if b.name.endswith("_pt_draft.json"):
+            vol["has_pt_draft"] = True
+            vol["pt_draft_file"] = b.name
+        elif "bilingual" in b.name:
+            vol["has_bilingual"] = True
+            vol["bilingual_file"] = b.name
+
+    for d in sorted(settings.images_dir.iterdir()):
+        if not d.is_dir():
+            continue
+        vnum = _extract_vol_num(d.name)
+        if vnum is None:
+            continue
+        vol = _ensure_vol(vnum)
         for img in sorted(d.glob("*.png")):
-            imgs_items.append(
-                f'<li><a href="/view-image/{d.name}/{img.name}" target="_blank">'
-                f"{d.name}/{img.name}</a> <small>({img.stat().st_size // 1024} KB)</small></li>"
+            day_m = re.search(r"day_(\d+)", img.name)
+            vol["images"].append(
+                {
+                    "dir": d.name,
+                    "name": img.name,
+                    "day_label": day_m.group(1) if day_m else img.name,
+                }
             )
-    imgs_html = "".join(imgs_items) or "<li><em>Nenhuma imagem gerada ainda.</em></li>"
 
-    html = f"""<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KDP Devotional Builder — Painel</title>
-  <style>
-    body {{ font-family: system-ui, -apple-system, sans-serif; max-width: 900px; margin: 32px auto; padding: 0 16px; color: #111; background: #f8fafc; }}
-    .card {{ background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; margin-bottom: 18px; }}
-    h1 {{ font-size: 1.5rem; margin-bottom: 6px; }}
-    h2 {{ font-size: 1.1rem; margin-top: 0; }}
-    .badge {{ display: inline-block; background: #dcfce7; color: #166534; padding: 3px 10px; border-radius: 999px; font-size: 0.85rem; font-weight: 600; }}
-    a {{ color: #2563eb; text-decoration: none; }}
-    a:hover {{ text-decoration: underline; }}
-    ul {{ line-height: 1.8; }}
-  </style>
-</head>
-<body>
-  <div class="card">
-    <h1>KDP Bible Devotional &amp; Coloring Book Builder</h1>
-    <span class="badge">Online</span>
-    <p>Texto: <code>{settings.gemini_text_model}</code> | Imagem: <code>{settings.gemini_image_model}</code></p>
-    <p><a href="/docs">Abrir Swagger UI (/docs)</a> &bull; <a href="/health">Health JSON (/health)</a> &bull; <a href="/">Atualizar</a></p>
-  </div>
-  <div class="card">
-    <h2>PDFs Compilados (/app/data/pdfs)</h2>
-    <ul>{pdfs_html}</ul>
-  </div>
-  <div class="card">
-    <h2>Roteiros JSON (/app/data/books)</h2>
-    <ul>{books_html}</ul>
-  </div>
-  <div class="card">
-    <h2>Ilustrações 300 DPI (/app/data/images)</h2>
-    <ul>{imgs_html}</ul>
-  </div>
-</body>
-</html>"""
+    for p in sorted(settings.pdfs_dir.glob("vol_*.pdf")):
+        vnum = _extract_vol_num(p.name)
+        if vnum is None:
+            continue
+        vol = _ensure_vol(vnum)
+        vol["pdfs"].append(
+            {"name": p.name, "size_kb": max(1, p.stat().st_size // 1024)}
+        )
+
+    volumes = [vol_map[k] for k in sorted(vol_map.keys(), reverse=True)]
+    html = _templates_env().get_template("dashboard.html").render(
+        settings=settings,
+        volumes=volumes,
+        activity=activity,
+    )
     return HTMLResponse(content=html)
 
 
@@ -173,6 +254,13 @@ def save_book_draft(filename: str, book_pt: BookDraftPT) -> dict[str, str]:
     safe_name = Path(filename).name
     book_path = settings.books_dir / safe_name
     book_path.write_text(book_pt.model_dump_json(indent=2), encoding="utf-8")
+    _record_activity(
+        book_pt.volume_number,
+        "Roteiro PT editado manualmente",
+        f"Arquivo {safe_name} salvo na tela de revisão",
+        approval_state="edited",
+        increment_edit=True,
+    )
     return {"status": "saved", "filename": safe_name}
 
 
@@ -213,6 +301,12 @@ def approve_and_resume_n8n(filename: str, payload: ApproveN8nRequest) -> dict[st
                     parsed = json.loads(body)
                 except json.JSONDecodeError:
                     parsed = body
+                _record_activity(
+                    payload.book_pt.volume_number,
+                    "Aprovado e enviado ao n8n",
+                    f"Roteiro {safe_name} aprovado para sincronização EN",
+                    approval_state="approved",
+                )
                 return {"status": "approved", "n8n_response": parsed}
         except Exception as exc:
             last_exc = exc
@@ -264,6 +358,12 @@ def generate_pt(request: GeneratePTRequest) -> BookDraftPT:
             out_file = settings.books_dir / f"vol_{request.volume_number:02d}_pt_draft.json"
             out_file.write_text(draft.model_dump_json(indent=2), encoding="utf-8")
             logger.info("Saved PT draft JSON: %s", out_file)
+        _record_activity(
+            request.volume_number,
+            "Roteiro PT (NVI) gerado",
+            f"{request.num_days} dias — {request.theme}",
+            approval_state="pending_review",
+        )
         return draft
     except Exception as exc:
         logger.exception("Error in /generate-pt")
@@ -286,6 +386,11 @@ def sync_en(request: SyncENRequest) -> BookBilingual:
             )
             out_file.write_text(bilingual.model_dump_json(indent=2), encoding="utf-8")
             logger.info("Saved bilingual JSON: %s", out_file)
+        _record_activity(
+            bilingual.volume_number,
+            "Sincronia EN (NIV) concluída",
+            bilingual.metadata_en.title,
+        )
         return bilingual
     except Exception as exc:
         logger.exception("Error in /sync-en")
@@ -309,6 +414,11 @@ def generate_images(request: GenerateImagesRequest) -> BookBilingual:
             settings.books_dir / f"vol_{updated_book.volume_number:02d}_bilingual_with_images.json"
         )
         out_file.write_text(updated_book.model_dump_json(indent=2), encoding="utf-8")
+        _record_activity(
+            updated_book.volume_number,
+            "Ilustrações 300 DPI geradas",
+            f"{len(updated_book.days)} imagens processadas ({settings.image_provider})",
+        )
         return updated_book
     except Exception as exc:
         logger.exception("Error in /generate-images")
@@ -328,6 +438,11 @@ def build_pdf(request: BuildPDFRequest) -> BuildPDFResponse:
             book=request.book,
             languages=request.languages,
             draft_mode=request.draft_mode,
+        )
+        _record_activity(
+            request.book.volume_number,
+            "PDFs KDP compilados" + (" (Rascunho)" if request.draft_mode else ""),
+            ", ".join(Path(p).name for p in generated.values()),
         )
         return BuildPDFResponse(
             volume_number=request.book.volume_number,

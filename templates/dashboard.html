@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KDP Devotional Builder — Painel de Produção</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --green-bg: #dcfce7;
+      --green-fg: #166534;
+      --amber-bg: #fef3c7;
+      --amber-fg: #92400e;
+      --blue-bg: #dbeafe;
+      --blue-fg: #1e40af;
+      --slate-bg: #f1f5f9;
+      --slate-fg: #475569;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 24px 16px 64px;
+      line-height: 1.5;
+    }
+    .container { max-width: 1120px; margin: 0 auto; }
+    .header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #fff;
+      border-radius: 16px;
+      padding: 24px 28px;
+      margin-bottom: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12);
+    }
+    .header h1 { margin: 0 0 6px; font-size: 1.45rem; }
+    .header p { margin: 0; color: #cbd5e1; font-size: 0.9rem; }
+    .header-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid transparent;
+      cursor: pointer;
+    }
+    .btn-light { background: rgba(255,255,255,0.12); color: #fff; border-color: rgba(255,255,255,0.2); }
+    .btn-light:hover { background: rgba(255,255,255,0.2); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-green { background: #16a34a; color: #fff; }
+    .btn-green:hover { background: #15803d; }
+    .btn-outline { background: #fff; color: var(--text); border-color: var(--border); }
+    .btn-outline:hover { background: #f8fafc; }
+    .btn-sm { padding: 6px 11px; font-size: 0.82rem; }
+
+    .grid-main {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 920px) {
+      .grid-main { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 18px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .vol-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .vol-title { font-size: 1.15rem; font-weight: 700; margin: 0 0 3px; }
+    .vol-sub { font-size: 0.86rem; color: var(--muted); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .badge-green { background: var(--green-bg); color: var(--green-fg); }
+    .badge-amber { background: var(--amber-bg); color: var(--amber-fg); }
+    .badge-blue { background: var(--blue-bg); color: var(--blue-fg); }
+    .badge-slate { background: var(--slate-bg); color: var(--slate-fg); }
+
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin: 14px 0 16px;
+    }
+    @media (max-width: 640px) {
+      .stepper { grid-template-columns: repeat(2, 1fr); }
+    }
+    .step-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: #f8fafc;
+    }
+    .step-box.done { border-color: #86efac; background: #f0fdf4; }
+    .step-box.warn { border-color: #fcd34d; background: #fffbeb; }
+    .step-label { font-size: 0.76rem; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+    .step-val { font-size: 0.9rem; font-weight: 700; margin-top: 2px; }
+
+    .thumbs {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    .thumb-link {
+      display: block;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      width: 72px;
+      text-align: center;
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 0.72rem;
+      background: #fff;
+    }
+    .thumb-link img {
+      width: 72px;
+      height: 92px;
+      object-fit: cover;
+      display: block;
+      border-bottom: 1px solid var(--border);
+    }
+    .thumb-link span { display: block; padding: 3px; }
+
+    .section-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin: 14px 0 8px;
+    }
+    .actions-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+
+    .timeline { list-style: none; padding: 0; margin: 0; }
+    .timeline li {
+      border-left: 2px solid var(--border);
+      padding: 0 0 14px 14px;
+      position: relative;
+      font-size: 0.85rem;
+    }
+    .timeline li:last-child { padding-bottom: 0; }
+    .timeline li::before {
+      content: "";
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--primary);
+      position: absolute;
+      left: -5.5px;
+      top: 5px;
+    }
+    .timeline .time { font-size: 0.75rem; color: var(--muted); }
+    .timeline .msg { font-weight: 600; color: var(--text); }
+    .timeline .meta { font-size: 0.78rem; color: var(--muted); }
+
+    .tech-pill {
+      display: inline-block;
+      background: rgba(255,255,255,0.1);
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-family: ui-monospace, monospace;
+      font-size: 0.78rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div>
+        <h1>KDP Bible Devotional &amp; Coloring Book Builder</h1>
+        <p>
+          Texto: <span class="tech-pill">{{ settings.gemini_text_model }}</span> &bull;
+          Imagem: <span class="tech-pill">{{ settings.image_provider }}</span> &bull;
+          Formato KDP: <span class="tech-pill">8.5 × 11 in (300 DPI)</span>
+        </p>
+      </div>
+      <div class="header-actions">
+        <a class="btn btn-light" href="https://n8n.elevivecamisetas.com.br" target="_blank">Abrir n8n</a>
+        <a class="btn btn-light" href="/docs" target="_blank">API Swagger</a>
+        <a class="btn btn-primary" href="/">Atualizar Painel</a>
+      </div>
+    </header>
+
+    <div class="grid-main">
+      <!-- Left: Volumes Pipeline -->
+      <div>
+        {% if not volumes %}
+          <div class="card">
+            <h2 style="margin-top:0;">Nenhum volume gerado ainda</h2>
+            <p style="color:var(--muted);">
+              Dispare o workflow no <strong>n8n</strong> ou use <code>POST /generate-pt</code> no Swagger UI para criar o Volume 1.
+            </p>
+          </div>
+        {% endif %}
+
+        {% for vol in volumes %}
+          <div class="card">
+            <div class="vol-header">
+              <div>
+                <h2 class="vol-title">Volume {{ vol.volume_number }} — {{ vol.title }}</h2>
+                <div class="vol-sub">{{ vol.theme }} &bull; {{ vol.num_days }} dias</div>
+              </div>
+              <div>
+                {% if vol.approval_state == "approved" %}
+                  <span class="badge badge-green">Aprovado no n8n</span>
+                {% elif vol.approval_state == "edited" %}
+                  <span class="badge badge-blue">Editado ({{ vol.edit_count }}×) — Aguardando Aprovação</span>
+                {% elif vol.has_pt_draft %}
+                  <span class="badge badge-amber">Aguardando Revisão Humana</span>
+                {% else %}
+                  <span class="badge badge-slate">Em andamento</span>
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="stepper">
+              <div class="step-box {{ 'done' if vol.has_pt_draft else '' }}">
+                <div class="step-label">1. Roteiro PT</div>
+                <div class="step-val">{{ "Gerado (NVI)" if vol.has_pt_draft else "Pendente" }}</div>
+              </div>
+              <div class="step-box {{ 'done' if vol.approval_state == 'approved' else ('warn' if vol.has_pt_draft else '') }}">
+                <div class="step-label">2. Aprovação</div>
+                <div class="step-val">
+                  {% if vol.approval_state == "approved" %}Aprovado
+                  {% elif vol.approval_state == "edited" %}Editado
+                  {% elif vol.has_pt_draft %}Pendente
+                  {% else %}—{% endif %}
+                </div>
+              </div>
+              <div class="step-box {{ 'done' if vol.has_bilingual else '' }}">
+                <div class="step-label">3. Sincronia EN</div>
+                <div class="step-val">{{ "Sincronizado (NIV)" if vol.has_bilingual else "Pendente" }}</div>
+              </div>
+              <div class="step-box {{ 'done' if vol.images|length > 0 else '' }}">
+                <div class="step-label">4. Imagens 300 DPI</div>
+                <div class="step-val">{{ vol.images|length }} / {{ vol.num_days }} PNGs</div>
+              </div>
+            </div>
+
+            <div class="actions-row">
+              {% if vol.pt_draft_file %}
+                <a class="btn btn-green btn-sm" href="/review/{{ vol.pt_draft_file }}">Revisar e Aprovar PT</a>
+                <a class="btn btn-outline btn-sm" href="/download-book/{{ vol.pt_draft_file }}" target="_blank">JSON PT</a>
+              {% endif %}
+              {% if vol.bilingual_file %}
+                <a class="btn btn-outline btn-sm" href="/download-book/{{ vol.bilingual_file }}" target="_blank">JSON Bilíngue</a>
+              {% endif %}
+              {% for pdf in vol.pdfs %}
+                <a class="btn btn-primary btn-sm" href="/download-pdf/{{ pdf.name }}" target="_blank">Baixar {{ pdf.name }} ({{ pdf.size_kb }} KB)</a>
+              {% endfor %}
+            </div>
+
+            {% if vol.images %}
+              <div class="section-title">Ilustrações 300 DPI ({{ vol.images|length }})</div>
+              <div class="thumbs">
+                {% for img in vol.images %}
+                  <a class="thumb-link" href="/view-image/{{ img.dir }}/{{ img.name }}" target="_blank" title="{{ img.name }}">
+                    <img src="/view-image/{{ img.dir }}/{{ img.name }}" alt="{{ img.name }}" loading="lazy" />
+                    <span>Dia {{ img.day_label }}</span>
+                  </a>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+
+      <!-- Right: Recent Activity & Approvals Log -->
+      <div>
+        <div class="card">
+          <h2 style="margin:0 0 14px; font-size:1.05rem;">Histórico de Alterações e Aprovações</h2>
+          {% if not activity %}
+            <p style="color:var(--muted); font-size:0.88rem; margin:0;">
+              Nenhuma atividade registrada ainda. As próximas gerações, edições, aprovações e PDFs aparecerão aqui em tempo real.
+            </p>
+          {% else %}
+            <ul class="timeline">
+              {% for ev in activity %}
+                <li>
+                  <div class="time">{{ ev.timestamp }}</div>
+                  <div class="msg">{{ ev.title }}</div>
+                  {% if ev.detail %}
+                    <div class="meta">{{ ev.detail }}</div>
+                  {% endif %}
+                </li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
