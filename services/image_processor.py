@@ -109,7 +109,7 @@ class ImageProcessorService:
             raise RuntimeError("HF_TOKEN is required when IMAGE_PROVIDER=huggingface.")
         from huggingface_hub import InferenceClient
 
-        client = InferenceClient(api_key=self.settings.hf_token)
+        client = InferenceClient(provider="auto", api_key=self.settings.hf_token)
         delay = 5.0
         for attempt in range(1, max_attempts + 1):
             try:
