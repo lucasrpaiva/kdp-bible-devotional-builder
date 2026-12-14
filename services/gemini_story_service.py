@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 from copy import deepcopy
 from typing import Any
 
@@ -99,6 +100,38 @@ class GeminiStoryService:
             logger.warning("GEMINI_API_KEY is not set. API calls will fail until configured.")
         self.client = genai.Client(api_key=self.settings.gemini_api_key)
 
+    def _call_with_retry(
+        self,
+        contents: str,
+        config: types.GenerateContentConfig,
+        max_attempts: int = 4,
+    ) -> Any:
+        """Retry transient Gemini 503/429 spikes with exponential backoff."""
+        delay = 3.0
+        for attempt in range(1, max_attempts + 1):
+            try:
+                return self.client.models.generate_content(
+                    model=self.settings.gemini_text_model,
+                    contents=contents,
+                    config=config,
+                )
+            except Exception as exc:
+                msg = str(exc)
+                is_transient = any(
+                    code in msg for code in ("503", "429", "UNAVAILABLE", "RESOURCE_EXHAUSTED")
+                )
+                if not is_transient or attempt == max_attempts:
+                    raise
+                logger.warning(
+                    "Transient Gemini error (attempt %d/%d): %s. Retrying in %.1fs...",
+                    attempt,
+                    max_attempts,
+                    msg[:120],
+                    delay,
+                )
+                time.sleep(delay)
+                delay *= 2
+
     def generate_pt_draft(
         self,
         volume_number: int,
@@ -120,8 +153,7 @@ Instruções específicas:
 - Garanta que `volume_number` seja {volume_number}, `theme` seja "{theme}" e `num_days` seja {num_days}.
 """.strip()
 
-        response = self.client.models.generate_content(
-            model=self.settings.gemini_text_model,
+        response = self._call_with_retry(
             contents=user_prompt,
             config=types.GenerateContentConfig(
                 system_instruction=SYSTEM_INSTRUCTION_PT,
@@ -175,8 +207,7 @@ APPROVED PORTUGUESE JSON:
 {json.dumps(approved_payload, ensure_ascii=False, indent=2)}
 """.strip()
 
-        response = self.client.models.generate_content(
-            model=self.settings.gemini_text_model,
+        response = self._call_with_retry(
             contents=user_prompt,
             config=types.GenerateContentConfig(
                 system_instruction=SYSTEM_INSTRUCTION_EN,
