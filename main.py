@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+import json
 import logging
+import urllib.request
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, HTMLResponse
+from jinja2 import Environment, FileSystemLoader, select_autoescape
+from pydantic import BaseModel
 
 from config import get_settings
 from schemas.book_schema import (
@@ -48,7 +52,9 @@ def dashboard() -> HTMLResponse:
 
     books_html = "".join(
         f'<li><a href="/download-book/{b.name}" target="_blank">{b.name}</a> '
-        f'<small>({b.stat().st_size // 1024} KB)</small></li>'
+        f'<small>({b.stat().st_size // 1024} KB)</small>'
+        + (f' — <a href="/review/{b.name}"><strong>Revisar e Aprovar</strong></a>' if b.name.endswith("_pt_draft.json") else "")
+        + "</li>"
         for b in books
     ) or "<li><em>Nenhum roteiro gerado ainda.</em></li>"
 
@@ -113,6 +119,75 @@ def download_book(filename: str) -> FileResponse:
     if not book_path.exists():
         raise HTTPException(status_code=404, detail=f"Book JSON '{safe_name}' not found.")
     return FileResponse(path=str(book_path), media_type="application/json", filename=safe_name)
+
+
+class ApproveN8nRequest(BaseModel):
+    resume_url: str
+    book_pt: BookDraftPT
+
+
+@app.get("/review/{filename}", response_class=HTMLResponse)
+def review_book_page(filename: str) -> HTMLResponse:
+    """Tela visual para revisar/editar um roteiro PT e aprovar no n8n."""
+    settings = get_settings()
+    safe_name = Path(filename).name
+    book_path = settings.books_dir / safe_name
+    if not book_path.exists():
+        raise HTTPException(status_code=404, detail=f"Book JSON '{safe_name}' not found.")
+
+    book_raw = book_path.read_text(encoding="utf-8")
+    book = BookDraftPT.model_validate_json(book_raw)
+    templates_dir = Path(__file__).resolve().parent / "templates"
+    env = Environment(
+        loader=FileSystemLoader(str(templates_dir)),
+        autoescape=select_autoescape(["html", "xml"]),
+    )
+    html = env.get_template("review_book.html").render(
+        filename=safe_name,
+        book=book,
+        book_json=book.model_dump_json(),
+    )
+    return HTMLResponse(content=html)
+
+
+@app.post("/api/books/{filename}")
+def save_book_draft(filename: str, book_pt: BookDraftPT) -> dict[str, str]:
+    """Salva edições feitas na tela de revisão."""
+    settings = get_settings()
+    safe_name = Path(filename).name
+    book_path = settings.books_dir / safe_name
+    book_path.write_text(book_pt.model_dump_json(indent=2), encoding="utf-8")
+    return {"status": "saved", "filename": safe_name}
+
+
+@app.post("/api/approve-n8n/{filename}")
+def approve_and_resume_n8n(filename: str, payload: ApproveN8nRequest) -> dict[str, object]:
+    """Salva o JSON revisado e dispara o POST para a Resume URL do n8n."""
+    if not payload.resume_url.startswith(("http://", "https://")):
+        raise HTTPException(status_code=400, detail="resume_url inválida.")
+
+    settings = get_settings()
+    safe_name = Path(filename).name
+    book_path = settings.books_dir / safe_name
+    book_json_str = payload.book_pt.model_dump_json(indent=2)
+    book_path.write_text(book_json_str, encoding="utf-8")
+
+    req = urllib.request.Request(
+        payload.resume_url,
+        data=book_json_str.encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            body = resp.read().decode("utf-8")
+            try:
+                parsed = json.loads(body)
+            except json.JSONDecodeError:
+                parsed = body
+            return {"status": "approved", "n8n_response": parsed}
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao chamar n8n: {exc}") from exc
 
 
 @app.get("/health")

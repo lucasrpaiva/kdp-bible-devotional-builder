@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Revisão Humana — {{ filename }}</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 980px; margin: 28px auto; padding: 0 16px 80px; color: #0f172a; background: #f8fafc; }
+    .topbar { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; margin-bottom: 20px; position: sticky; top: 12px; z-index: 10; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+    .topbar h1 { font-size: 1.3rem; margin: 0 0 6px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+    input[type="url"], input[type="text"], textarea { width: 100%; padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; font-size: 0.95rem; background: #fff; }
+    textarea { resize: vertical; line-height: 1.5; }
+    .btn { border: none; border-radius: 8px; padding: 10px 16px; font-weight: 600; cursor: pointer; font-size: 0.92rem; }
+    .btn-primary { background: #16a34a; color: #fff; }
+    .btn-primary:hover { background: #15803d; }
+    .btn-secondary { background: #e2e8f0; color: #0f172a; }
+    .btn-secondary:hover { background: #cbd5e1; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; margin-bottom: 18px; }
+    .day-badge { display: inline-block; background: #0f172a; color: #fff; padding: 3px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; margin-bottom: 10px; }
+    .audit-box { background: #f1f5f9; border-left: 4px solid #64748b; padding: 10px 14px; border-radius: 6px; font-size: 0.88rem; margin-bottom: 14px; }
+    label { display: block; font-size: 0.85rem; font-weight: 600; color: #334155; margin: 10px 0 4px; }
+    .status-msg { margin-top: 10px; font-size: 0.9rem; font-weight: 600; }
+    .ok { color: #15803d; }
+    .err { color: #dc2626; }
+    a { color: #2563eb; text-decoration: none; }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h1>Revisão Humana — {{ book.metadata_pt.title }}</h1>
+      <a href="/">&larr; Voltar ao Painel</a>
+    </div>
+    <small>Arquivo: <code>{{ filename }}</code> &bull; Volume {{ book.volume_number }} &bull; {{ book.num_days }} dias</small>
+
+    <div class="row">
+      <input type="url" id="resumeUrl" placeholder="Cole aqui a Resume URL do n8n (ex: https://n8n.elevivecamisetas.com.br/webhook-waiting/...)" style="flex:1; min-width:260px;" />
+      <button class="btn btn-secondary" onclick="saveOnly()">Salvar Alterações</button>
+      <button class="btn btn-primary" onclick="approveAndSend()">Aprovar e Continuar no n8n</button>
+    </div>
+    <div id="statusMsg" class="status-msg"></div>
+  </div>
+
+  <div id="daysContainer"></div>
+
+  <script>
+    const FILENAME = {{ filename | tojson }};
+    const bookData = {{ book_json | safe }};
+
+    function renderDays() {
+      const container = document.getElementById("daysContainer");
+      container.innerHTML = "";
+      bookData.days.forEach((day, idx) => {
+        const card = document.createElement("div");
+        card.className = "card";
+        const paragraphsHtml = day.pt.devotional_paragraphs.map((p, pIdx) => `
+          <label>Parágrafo ${pIdx + 1}</label>
+          <textarea rows="3" data-day="${idx}" data-p="${pIdx}" onchange="updateParagraph(this)">${escapeHtml(p)}</textarea>
+        `).join("");
+
+        card.innerHTML = `
+          <span class="day-badge">DIA ${day.day_number}</span>
+          <div class="audit-box">
+            <strong>Passagem:</strong> ${escapeHtml(day.audit.exact_passage_range)}<br/>
+            <strong>Verdade Doutrinária:</strong> ${escapeHtml(day.audit.core_doctrinal_truth)}<br/>
+            <strong>Coerência Visual:</strong> ${escapeHtml(day.audit.visual_accuracy_notes)}
+          </div>
+          <label>Título do Dia</label>
+          <input type="text" value="${escapeAttr(day.pt.title)}" onchange="bookData.days[${idx}].pt.title = this.value" />
+          <label>Referência do Versículo (NVI)</label>
+          <input type="text" value="${escapeAttr(day.pt.verse_reference)}" onchange="bookData.days[${idx}].pt.verse_reference = this.value" />
+          <label>Texto Literal do Versículo (NVI)</label>
+          <textarea rows="2" onchange="bookData.days[${idx}].pt.verse_text = this.value">${escapeHtml(day.pt.verse_text)}</textarea>
+          ${paragraphsHtml}
+          <label>Oração</label>
+          <textarea rows="2" onchange="bookData.days[${idx}].pt.prayer = this.value">${escapeHtml(day.pt.prayer)}</textarea>
+          <label>Converse Sobre Isso (Pergunta)</label>
+          <input type="text" value="${escapeAttr(day.pt.talk_about_it_question)}" onchange="bookData.days[${idx}].pt.talk_about_it_question = this.value" />
+          <label>Legenda da Ilustração</label>
+          <input type="text" value="${escapeAttr(day.pt.illustration_caption)}" onchange="bookData.days[${idx}].pt.illustration_caption = this.value" />
+          <label>Scene Prompt (EN - para geração de imagem)</label>
+          <textarea rows="2" onchange="bookData.days[${idx}].scene_prompt_en = this.value">${escapeHtml(day.scene_prompt_en)}</textarea>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function updateParagraph(el) {
+      const d = Number(el.dataset.day);
+      const p = Number(el.dataset.p);
+      bookData.days[d].pt.devotional_paragraphs[p] = el.value;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str).replace(/"/g, "&quot;");
+    }
+
+    function setStatus(text, isError = false) {
+      const el = document.getElementById("statusMsg");
+      el.textContent = text;
+      el.className = "status-msg " + (isError ? "err" : "ok");
+    }
+
+    async function saveOnly() {
+      setStatus("Salvando alterações...");
+      try {
+        const res = await fetch(`/api/books/${encodeURIComponent(FILENAME)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(bookData)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Erro ao salvar");
+        setStatus("Alterações salvas em " + FILENAME + "!");
+      } catch (err) {
+        setStatus("Erro: " + err.message, true);
+      }
+    }
+
+    async function approveAndSend() {
+      const resumeUrl = document.getElementById("resumeUrl").value.trim();
+      if (!resumeUrl) {
+        setStatus("Cole a Resume URL do n8n antes de aprovar.", true);
+        return;
+      }
+      setStatus("Salvando e enviando aprovação para o n8n...");
+      try {
+        const res = await fetch(`/api/approve-n8n/${encodeURIComponent(FILENAME)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ resume_url: resumeUrl, book_pt: bookData })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Erro ao aprovar");
+        setStatus("Aprovado! O n8n retomou o workflow: " + JSON.stringify(data.n8n_response));
+      } catch (err) {
+        setStatus("Erro: " + err.message, true);
+      }
+    }
+
+    renderDays();
+  </script>
+</body>
+</html>
