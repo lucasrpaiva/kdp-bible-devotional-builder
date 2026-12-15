@@ -425,6 +425,45 @@ def generate_images(request: GenerateImagesRequest) -> BookBilingual:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
+class GenerateImageDayRequest(BaseModel):
+    book: BookBilingual
+    day_number: int
+    overwrite: bool = False
+
+
+@app.post("/generate-image-day")
+def generate_image_day(request: GenerateImageDayRequest) -> dict[str, object]:
+    """Gera a imagem 300 DPI de um único dia (evita timeout de 100s da Cloudflare no dashboard)."""
+    settings = get_settings()
+    try:
+        img_service = ImageProcessorService(settings)
+        target_day = next(
+            (d for d in request.book.days if d.day_number == request.day_number),
+            None,
+        )
+        if target_day is None:
+            raise HTTPException(status_code=404, detail=f"Day {request.day_number} not found.")
+
+        vol_dir = settings.images_dir / f"vol_{request.book.volume_number:02d}"
+        vol_dir.mkdir(parents=True, exist_ok=True)
+        out_path = vol_dir / f"vol_{request.book.volume_number:02d}_day_{target_day.day_number:02d}.png"
+
+        if not out_path.exists() or request.overwrite:
+            prompt = img_service.build_full_prompt(target_day, request.book.character_sheets)
+            raw_bytes = img_service.generate_raw_image(
+                prompt,
+                seed=request.book.volume_number * 100 + target_day.day_number,
+            )
+            img_service.process_to_kdp_lineart(raw_bytes, out_path)
+
+        return {"day_number": target_day.day_number, "image_filename": str(out_path)}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.exception("Error in /generate-image-day")
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
 @app.post("/build-pdf", response_model=BuildPDFResponse)
 def build_pdf(request: BuildPDFRequest) -> BuildPDFResponse:
     """

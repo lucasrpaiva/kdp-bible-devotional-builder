@@ -456,11 +456,25 @@
         setProgress(40, "Etapa 2/4: Sincronizando versão em Inglês (NIV)...", ptDraft.metadata_pt.title);
         const bilingual = await postJson("/sync-en", { book_pt: ptDraft, save_to_disk: true });
 
-        setProgress(65, "Etapa 3/4: Gerando ilustrações Bobbie Goods 300 DPI...", `Gerando ${num_days} ilustrações via Cloudflare AI...`);
-        const withImages = await postJson("/generate-images", { book: bilingual, overwrite: true });
+        const totalDays = bilingual.days.length;
+        for (let i = 0; i < totalDays; i++) {
+          const day = bilingual.days[i];
+          const pct = 45 + Math.round(((i + 1) / totalDays) * 45);
+          setProgress(
+            pct,
+            `Etapa 3/4: Gerando ilustração Bobbie Goods (${i + 1}/${totalDays})...`,
+            `Dia ${day.day_number}: ${day.pt.illustration_caption}`
+          );
+          const imgRes = await postJson("/generate-image-day", {
+            book: bilingual,
+            day_number: day.day_number,
+            overwrite: true
+          });
+          day.image_filename = imgRes.image_filename;
+        }
 
-        setProgress(90, "Etapa 4/4: Compilando PDFs KDP (PT e EN)...", "WeasyPrint 8.5 × 11 in");
-        await postJson("/build-pdf", { book: withImages, draft_mode: false, languages: ["pt", "en"] });
+        setProgress(95, "Etapa 4/4: Compilando PDFs KDP (PT e EN)...", "WeasyPrint 8.5 × 11 in");
+        await postJson("/build-pdf", { book: bilingual, draft_mode: false, languages: ["pt", "en"] });
 
         setProgress(100, "Livro completo gerado com sucesso!", "Atualizando painel...");
         setTimeout(() => location.reload(), 1000);
