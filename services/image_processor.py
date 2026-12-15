@@ -22,10 +22,10 @@ from schemas.book_schema import BookBilingual, CharacterSheet, DevotionalDayBili
 logger = logging.getLogger(__name__)
 
 COLORING_BOOK_STYLE_PREFIX = (
-    "Cozy kawaii children's coloring book page, thick uniform hand-drawn black marker "
-    "monoline outlines, hollow white shapes, pure white background, clean uncluttered "
-    "composition easy to color, no shading, no solid black fills, no gradients, "
-    "no grayscale, 2D flat vector line art."
+    "Full-page edge-to-edge cozy coloring book page, thick bold chunky black Sharpie marker "
+    "monoline outlines, big simple hollow white shapes filling the entire page, "
+    "pure white background, uncluttered easy-to-color children's illustration, "
+    "no shading, no solid black fills, no gradients, no grayscale, 2D flat kawaii line art."
 )
 
 NEGATIVE_CONSTRAINTS = (
@@ -284,9 +284,12 @@ class ImageProcessorService:
                 12,
             )
 
-        # Remove tiny isolated black noise specks via morphological closing on inverted mask
+        # Remove tiny isolated black noise specks, then slightly thicken black outlines
+        # (eroding white pixels thickens black lines for a bold marker coloring-book feel)
         kernel = np.ones((2, 2), np.uint8)
         cleaned = cv2.morphologyEx(binary, cv2.MORPH_CLOSE, kernel)
+        bold_kernel = np.ones((3, 3), np.uint8)
+        cleaned = cv2.erode(cleaned, bold_kernel, iterations=1)
 
         # Convert to RGB Pillow image containing strictly (0,0,0) and (255,255,255)
         rgb_array = cv2.cvtColor(cleaned, cv2.COLOR_GRAY2RGB)
