@@ -42,7 +42,7 @@ REGRAS INEGOCIÁVEIS DE FIDELIDADE BÍBLICA (GUARDRAILS):
 4. COERÊNCIA CRONOLÓGICA VISUAL:
    - O campo `scene_prompt_en` deve descrever estritamente o momento exato daquela passagem bíblica
      (exemplo: NÃO colocar arco-íris no céu enquanto a arca ainda navega no dilúvio).
-   - O `scene_prompt_en` NUNCA deve pedir texto, letras, balões de fala ou títulos dentro da imagem.
+   - O `scene_prompt_en` NUNCA deve pedir texto, letras, placas, cartazes, pergaminhos escritos, balões de fala ou títulos dentro da imagem (evite mencionar palavras como "sign", "label", "banner", "title" ou "written").
    - Use sempre os nomes e descrições consistentes definidos em `character_sheets`.
    - ESTILO VISUAL BOBBIE GOODS (OBRIGATÓRIO EM `character_sheets` E `scene_prompt_en`):
      Todos os personagens devem ser retratados como bichinhos fofos antropomórficos estilo "Bobbie Goods"
