@@ -134,31 +134,70 @@
     .step-val { font-size: 0.9rem; font-weight: 700; margin-top: 2px; }
 
     .thumbs {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-top: 10px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 14px;
+      margin-top: 12px;
     }
     .thumb-link {
       display: block;
-      border: 1px solid var(--border);
-      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
       overflow: hidden;
-      width: 72px;
       text-align: center;
       text-decoration: none;
-      color: var(--muted);
-      font-size: 0.72rem;
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 600;
       background: #fff;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .thumb-link:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.1);
     }
     .thumb-link img {
-      width: 72px;
-      height: 92px;
-      object-fit: cover;
+      width: 100%;
+      height: 230px;
+      object-fit: contain;
+      background: #fff;
       display: block;
+      padding: 6px;
       border-bottom: 1px solid var(--border);
     }
-    .thumb-link span { display: block; padding: 3px; }
+    .thumb-link span { display: block; padding: 6px 8px; }
+
+    .lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.82);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox-inner {
+      background: #fff;
+      border-radius: 14px;
+      max-width: 720px;
+      max-height: 92vh;
+      width: 100%;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .lightbox-inner img {
+      max-height: 76vh;
+      width: 100%;
+      object-fit: contain;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
 
     .section-title {
       font-size: 0.85rem;
@@ -368,10 +407,10 @@
               <div class="section-title">Ilustrações 300 DPI ({{ vol.images|length }})</div>
               <div class="thumbs">
                 {% for img in vol.images %}
-                  <a class="thumb-link" href="/view-image/{{ img.dir }}/{{ img.name }}" target="_blank" title="{{ img.name }}">
+                  <div class="thumb-link" onclick="openLightbox('/view-image/{{ img.dir }}/{{ img.name }}', 'Volume {{ vol.volume_number }} — Dia {{ img.day_label }}')">
                     <img src="/view-image/{{ img.dir }}/{{ img.name }}" alt="{{ img.name }}" loading="lazy" />
                     <span>Dia {{ img.day_label }}</span>
-                  </a>
+                  </div>
                 {% endfor %}
               </div>
             {% endif %}
@@ -405,7 +444,32 @@
     </div>
   </div>
 
+  <div class="lightbox" id="lightbox" onclick="if (event.target === this) closeLightbox()">
+    <div class="lightbox-inner">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong id="lightboxTitle"></strong>
+        <div style="display:flex; gap:8px;">
+          <a class="btn btn-outline btn-sm" id="lightboxRaw" href="#" target="_blank">Abrir PNG Original</a>
+          <button class="btn btn-primary btn-sm" onclick="closeLightbox()">Fechar</button>
+        </div>
+      </div>
+      <img id="lightboxImg" src="" alt="Ilustração 300 DPI" />
+    </div>
+  </div>
+
   <script>
+    function openLightbox(src, title) {
+      document.getElementById("lightboxImg").src = src;
+      document.getElementById("lightboxTitle").textContent = title;
+      document.getElementById("lightboxRaw").href = src;
+      document.getElementById("lightbox").classList.add("open");
+    }
+    function closeLightbox() {
+      document.getElementById("lightbox").classList.remove("open");
+    }
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeLightbox();
+    });
     function setProgress(pct, label, detail = "", isError = false) {
       const wrap = document.getElementById("progressWrap");
       wrap.style.display = "block";
