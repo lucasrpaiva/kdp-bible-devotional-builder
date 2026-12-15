@@ -22,15 +22,18 @@ from schemas.book_schema import BookBilingual, CharacterSheet, DevotionalDayBili
 logger = logging.getLogger(__name__)
 
 COLORING_BOOK_STYLE_PREFIX = (
-    "Bobbie Goods cute cozy coloring book page, adorable chubby teddy-bear-like rounded "
-    "characters with soft cute faces and simple outfits, thick uniform clean monoline black "
-    "outlines, simple cozy uncluttered shapes easy to color, pure white background, "
-    "no shading, no grayscale, no gradients, 2D flat kawaii vector line art."
+    "Bobbie Goods coloring book page, cute anthropomorphic chubby teddy bears and "
+    "floppy-eared puppies with tiny black dot eyes and tiny simple noses, "
+    "thick uniform hand-drawn black marker monoline outlines, cozy full-frame scene "
+    "with chunky cute simple objects and props to color, hollow white shapes, "
+    "pure white background, no shading, no solid black fills, no gradients, "
+    "no grayscale, 2D flat kawaii cozy line art."
 )
 
 NEGATIVE_CONSTRAINTS = (
-    "Strictly NO text, NO letters, NO words, NO numbers, NO signatures, NO watermarks, "
-    "NO speech bubbles, NO borders or frames, NO cross-hatching, NO gradients, NO gray tones, NO shadows."
+    "Strictly NO realistic humans, NO detailed faces, NO text, NO letters, NO words, "
+    "NO numbers, NO signatures, NO watermarks, NO speech bubbles, NO cross-hatching, "
+    "NO gradients, NO gray tones, NO shadows, NO solid black areas."
 )
 
 
@@ -141,7 +144,7 @@ class ImageProcessorService:
             f"https://api.cloudflare.com/client/v4/accounts/"
             f"{self.settings.cloudflare_account_id}/ai/run/{self.settings.cloudflare_image_model}"
         )
-        payload = json_dumps_bytes({"prompt": prompt})
+        payload = json_dumps_bytes({"prompt": prompt, "steps": 6})
         delay = 4.0
         for attempt in range(1, max_attempts + 1):
             try:

@@ -44,7 +44,12 @@ REGRAS INEGOCIÁVEIS DE FIDELIDADE BÍBLICA (GUARDRAILS):
      (exemplo: NÃO colocar arco-íris no céu enquanto a arca ainda navega no dilúvio).
    - O `scene_prompt_en` NUNCA deve pedir texto, letras, balões de fala ou títulos dentro da imagem.
    - Use sempre os nomes e descrições consistentes definidos em `character_sheets`.
-   - ESTILO VISUAL BOBBIE GOODS: Em `character_sheets` e `scene_prompt_en`, descreva os personagens no estilo fofo "Bobbie Goods" com proporções arredondadas de ursinho fofo (adorable chubby teddy-bear-like rounded characters, cute round ears/cheeks, simple cozy outfits, clean uncluttered background easy for kids to color).
+   - ESTILO VISUAL BOBBIE GOODS (OBRIGATÓRIO EM `character_sheets` E `scene_prompt_en`):
+     Todos os personagens devem ser retratados como bichinhos fofos antropomórficos estilo "Bobbie Goods"
+     (ursinhos gordinhos, cachorrinhos de orelha caída ou ovelhinhas) com olhinhos de pontinho preto
+     (`tiny black dot eyes`), focinho simples, patinhas arredondadas e roupas bíblicas simples (túnicas/lenços),
+     NUNCA rostos humanos realistas. Descreva cenas ricas e aconchegantes preenchendo todo o quadro com objetos
+     simples e grandes fáceis de colorir (tábuas, cestos, nuvens fofas, árvores, colinas, ferramentas, potes).
 5. AUDITORIA OBRIGATÓRIA:
    - Preencha o objeto `audit` (`exact_passage_range`, `core_doctrinal_truth`, `visual_accuracy_notes`)
      com rigor antes de redigir os textos de cada dia.
