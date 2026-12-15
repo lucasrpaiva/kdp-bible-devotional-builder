@@ -407,8 +407,8 @@
               <div class="section-title">Ilustrações 300 DPI ({{ vol.images|length }})</div>
               <div class="thumbs">
                 {% for img in vol.images %}
-                  <div class="thumb-link" onclick="openLightbox('/view-image/{{ img.dir }}/{{ img.name }}', 'Volume {{ vol.volume_number }} — Dia {{ img.day_label }}')">
-                    <img src="/view-image/{{ img.dir }}/{{ img.name }}" alt="{{ img.name }}" loading="lazy" />
+                  <div class="thumb-link" onclick="openLightbox('/view-image/{{ img.dir }}/{{ img.name }}?v={{ img.mtime }}', 'Volume {{ vol.volume_number }} — Dia {{ img.day_label }}')">
+                    <img src="/view-image/{{ img.dir }}/{{ img.name }}?v={{ img.mtime }}" alt="{{ img.name }}" loading="lazy" />
                     <span>Dia {{ img.day_label }}</span>
                   </div>
                 {% endfor %}

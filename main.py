@@ -174,6 +174,7 @@ def dashboard() -> HTMLResponse:
                     "dir": d.name,
                     "name": img.name,
                     "day_label": day_m.group(1) if day_m else img.name,
+                    "mtime": int(img.stat().st_mtime),
                 }
             )
 
@@ -355,6 +356,16 @@ def generate_pt(request: GeneratePTRequest) -> BookDraftPT:
             num_days=request.num_days,
         )
         if request.save_to_disk:
+            # Remove stale files from previous themes using the same volume_number
+            for old_json in settings.books_dir.glob(f"vol_{request.volume_number:02d}_*.json"):
+                old_json.unlink(missing_ok=True)
+            for old_pdf in settings.pdfs_dir.glob(f"vol_{request.volume_number:02d}_*.pdf"):
+                old_pdf.unlink(missing_ok=True)
+            old_img_dir = settings.images_dir / f"vol_{request.volume_number:02d}"
+            if old_img_dir.exists():
+                for old_png in old_img_dir.glob("*.png"):
+                    old_png.unlink(missing_ok=True)
+
             out_file = settings.books_dir / f"vol_{request.volume_number:02d}_pt_draft.json"
             out_file.write_text(draft.model_dump_json(indent=2), encoding="utf-8")
             logger.info("Saved PT draft JSON: %s", out_file)

@@ -22,18 +22,18 @@ from schemas.book_schema import BookBilingual, CharacterSheet, DevotionalDayBili
 logger = logging.getLogger(__name__)
 
 COLORING_BOOK_STYLE_PREFIX = (
-    "Textless, wordless Bobbie Goods coloring book page, cute anthropomorphic chubby teddy bears and "
+    "Cozy kawaii coloring book illustration, cute anthropomorphic chubby teddy bears and "
     "floppy-eared puppies with tiny black dot eyes and tiny simple noses, "
-    "thick uniform hand-drawn black marker monoline outlines, cozy full-frame scene "
+    "thick uniform hand-drawn black marker monoline outlines, full-frame scene "
     "with chunky cute simple objects and props to color, hollow white shapes, "
-    "pure white background, clean blank surfaces with zero writing, no shading, "
-    "no solid black fills, no gradients, no grayscale, 2D flat kawaii cozy line art."
+    "pure white background, clean empty sky, no shading, "
+    "no solid black fills, no gradients, no grayscale, 2D flat vector line art."
 )
 
 NEGATIVE_CONSTRAINTS = (
-    "Strictly textless and wordless: NO realistic humans, NO detailed faces, NO text, NO letters, "
-    "NO words, NO numbers, NO signatures, NO watermarks, NO labels, NO signs with writing, "
-    "NO speech bubbles, NO cross-hatching, NO gradients, NO gray tones, NO shadows, NO solid black areas."
+    "No realistic humans, no detailed faces, no words, no letters, "
+    "no title, no signature, no watermark, no speech bubbles, no cross-hatching, "
+    "no gradients, no gray tones, no shadows, no solid black areas."
 )
 
 
