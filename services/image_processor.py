@@ -22,12 +22,10 @@ from schemas.book_schema import BookBilingual, CharacterSheet, DevotionalDayBili
 logger = logging.getLogger(__name__)
 
 COLORING_BOOK_STYLE_PREFIX = (
-    "Cozy kawaii coloring book illustration, cute anthropomorphic chubby teddy bears and "
-    "floppy-eared puppies with tiny black dot eyes and tiny simple noses, "
-    "thick uniform hand-drawn black marker monoline outlines, full-frame scene "
-    "with chunky cute simple objects and props to color, hollow white shapes, "
-    "pure white background, clean empty sky, no shading, "
-    "no solid black fills, no gradients, no grayscale, 2D flat vector line art."
+    "Cozy kawaii children's coloring book page, thick uniform hand-drawn black marker "
+    "monoline outlines, hollow white shapes, pure white background, clean uncluttered "
+    "composition easy to color, no shading, no solid black fills, no gradients, "
+    "no grayscale, 2D flat vector line art."
 )
 
 NEGATIVE_CONSTRAINTS = (
@@ -53,15 +51,21 @@ class ImageProcessorService:
         day: DevotionalDayBilingual,
         character_sheets: list[CharacterSheet],
     ) -> str:
-        """Put the scene first so models never truncate it, followed by character consistency and style."""
-        chars_inline = "; ".join(
-            f"{cs.name}: {cs.visual_description_en}" for cs in character_sheets
-        )
+        """Build a purely positive, spatially clear prompt without negative 'Rules' words that confuse Flux."""
+        scene_lower = day.scene_prompt_en.lower()
+        relevant_chars = [
+            cs for cs in character_sheets if cs.name.lower() in scene_lower
+        ]
+        chars_part = ""
+        if relevant_chars:
+            chars_inline = "; ".join(
+                f"{cs.name}: {cs.visual_description_en}" for cs in relevant_chars
+            )
+            chars_part = f" Character style: {chars_inline}."
+
         return (
             f"{COLORING_BOOK_STYLE_PREFIX} "
-            f"Scene: {day.scene_prompt_en} "
-            f"Characters: {chars_inline}. "
-            f"Rules: {day.audit.visual_accuracy_notes}. "
+            f"Scene: {day.scene_prompt_en}.{chars_part} "
             f"{NEGATIVE_CONSTRAINTS}"
         )
 
