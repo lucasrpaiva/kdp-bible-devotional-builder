@@ -119,33 +119,62 @@ class GeminiStoryService:
         self,
         contents: str,
         config: types.GenerateContentConfig,
-        max_attempts: int = 4,
+        max_attempts_per_model: int = 3,
     ) -> Any:
-        """Retry transient Gemini 503/429 spikes with exponential backoff."""
-        delay = 3.0
-        for attempt in range(1, max_attempts + 1):
-            try:
-                return self.client.models.generate_content(
-                    model=self.settings.gemini_text_model,
-                    contents=contents,
-                    config=config,
-                )
-            except Exception as exc:
-                msg = str(exc)
-                is_transient = any(
-                    code in msg for code in ("503", "429", "UNAVAILABLE", "RESOURCE_EXHAUSTED")
-                )
-                if not is_transient or attempt == max_attempts:
-                    raise
-                logger.warning(
-                    "Transient Gemini error (attempt %d/%d): %s. Retrying in %.1fs...",
-                    attempt,
-                    max_attempts,
-                    msg[:120],
-                    delay,
-                )
-                time.sleep(delay)
-                delay *= 2
+        """Retry transient Gemini 503/429 spikes and fall back to alternative text models."""
+        candidate_models = list(
+            dict.fromkeys(
+                [
+                    self.settings.gemini_text_model,
+                    "gemini-3.5-flash",
+                    "gemini-2.5-flash-lite",
+                ]
+            )
+        )
+        last_exc: Exception | None = None
+
+        for model_name in candidate_models:
+            delay = 2.5
+            for attempt in range(1, max_attempts_per_model + 1):
+                try:
+                    return self.client.models.generate_content(
+                        model=model_name,
+                        contents=contents,
+                        config=config,
+                    )
+                except Exception as exc:
+                    last_exc = exc
+                    msg = str(exc)
+                    is_transient = any(
+                        code in msg
+                        for code in ("503", "429", "UNAVAILABLE", "RESOURCE_EXHAUSTED")
+                    )
+                    is_not_found = "404" in msg or "NOT_FOUND" in msg
+                    if is_not_found:
+                        logger.warning("Model %s not found, trying fallback...", model_name)
+                        break
+                    if not is_transient:
+                        raise
+                    if attempt == max_attempts_per_model:
+                        logger.warning(
+                            "Model %s exhausted retries (%s), trying fallback...",
+                            model_name,
+                            msg[:100],
+                        )
+                        break
+                    logger.warning(
+                        "Transient Gemini error on %s (attempt %d/%d): %s. Retrying in %.1fs...",
+                        model_name,
+                        attempt,
+                        max_attempts_per_model,
+                        msg[:120],
+                        delay,
+                    )
+                    time.sleep(delay)
+                    delay *= 2
+
+        assert last_exc is not None
+        raise last_exc
 
     def generate_pt_draft(
         self,
