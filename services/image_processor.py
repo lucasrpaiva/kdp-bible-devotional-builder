@@ -22,14 +22,15 @@ from schemas.book_schema import BookBilingual, CharacterSheet, DevotionalDayBili
 logger = logging.getLogger(__name__)
 
 COLORING_BOOK_STYLE_PREFIX = (
-    "Bold black and white line art for kids coloring book, thick clean outlines, "
-    "pure white background, no shading, no grayscale, cute friendly children book "
-    "illustration style, 2D flat vector look."
+    "Bobbie Goods cute cozy coloring book page, adorable chubby teddy-bear-like rounded "
+    "characters with soft cute faces and simple outfits, thick uniform clean monoline black "
+    "outlines, simple cozy uncluttered shapes easy to color, pure white background, "
+    "no shading, no grayscale, no gradients, 2D flat kawaii vector line art."
 )
 
 NEGATIVE_CONSTRAINTS = (
-    "Strictly NO text, NO letters, NO words, NO numbers, NO speech bubbles, "
-    "NO borders or frames, NO cross-hatching, NO gradients, NO gray tones, NO shadows."
+    "Strictly NO text, NO letters, NO words, NO numbers, NO signatures, NO watermarks, "
+    "NO speech bubbles, NO borders or frames, NO cross-hatching, NO gradients, NO gray tones, NO shadows."
 )
 
 

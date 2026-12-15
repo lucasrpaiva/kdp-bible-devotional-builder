@@ -200,6 +200,51 @@
       font-family: ui-monospace, monospace;
       font-size: 0.78rem;
     }
+    .gen-form {
+      display: grid;
+      grid-template-columns: 110px 1fr 110px;
+      gap: 12px;
+      align-items: end;
+    }
+    @media (max-width: 720px) {
+      .gen-form { grid-template-columns: 1fr; }
+    }
+    .field label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .field input {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font: inherit;
+      font-size: 0.92rem;
+    }
+    .progress-wrap {
+      margin-top: 14px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: none;
+    }
+    .progress-bar-bg {
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 8px 0;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #2563eb, #16a34a);
+      transition: width 0.3s ease;
+    }
   </style>
 </head>
 <body>
@@ -219,6 +264,36 @@
         <a class="btn btn-primary" href="/">Atualizar Painel</a>
       </div>
     </header>
+
+    <div class="card">
+      <h2 style="margin:0 0 12px; font-size:1.08rem;">Gerar Novo Devocional (Estilo Bobbie Goods / Ursinho)</h2>
+      <div class="gen-form">
+        <div class="field">
+          <label for="volNum">Volume Nº</label>
+          <input type="number" id="volNum" min="1" value="{{ (volumes[0].volume_number + 1) if volumes else 1 }}" />
+        </div>
+        <div class="field">
+          <label for="themeInput">Tema / Passagem Bíblica</label>
+          <input type="text" id="themeInput" placeholder="Ex: Davi e Golias - 1 Samuel 17" />
+        </div>
+        <div class="field">
+          <label for="numDays">Qtd. Dias</label>
+          <input type="number" id="numDays" min="1" max="31" value="7" />
+        </div>
+      </div>
+      <div class="actions-row" style="margin-top:14px;">
+        <button class="btn btn-primary" id="btnGenFull" onclick="runPipeline(true)">Gerar Completo (PT + EN + Imagens + PDFs)</button>
+        <button class="btn btn-outline" id="btnGenPtOnly" onclick="runPipeline(false)">Gerar Só Roteiro PT (Revisar Antes)</button>
+      </div>
+      <div class="progress-wrap" id="progressWrap">
+        <div style="display:flex; justify-content:space-between; font-size:0.86rem; font-weight:700;">
+          <span id="progressLabel">Iniciando...</span>
+          <span id="progressPct">0%</span>
+        </div>
+        <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressFill"></div></div>
+        <div id="progressDetail" style="font-size:0.82rem; color:var(--muted);"></div>
+      </div>
+    </div>
 
     <div class="grid-main">
       <!-- Left: Volumes Pipeline -->
@@ -329,5 +404,73 @@
       </div>
     </div>
   </div>
+
+  <script>
+    function setProgress(pct, label, detail = "", isError = false) {
+      const wrap = document.getElementById("progressWrap");
+      wrap.style.display = "block";
+      document.getElementById("progressFill").style.width = pct + "%";
+      document.getElementById("progressFill").style.background = isError ? "#dc2626" : "linear-gradient(90deg, #2563eb, #16a34a)";
+      document.getElementById("progressPct").textContent = pct + "%";
+      document.getElementById("progressLabel").textContent = label;
+      document.getElementById("progressDetail").textContent = detail;
+    }
+
+    async function postJson(url, body) {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const text = await res.text();
+      let data;
+      try { data = JSON.parse(text); } catch { data = { detail: text.slice(0, 220) }; }
+      if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+      return data;
+    }
+
+    async function runPipeline(fullMode) {
+      const volume_number = Number(document.getElementById("volNum").value);
+      const theme = document.getElementById("themeInput").value.trim();
+      const num_days = Number(document.getElementById("numDays").value);
+      if (!theme) {
+        alert("Informe o tema ou passagem bíblica.");
+        return;
+      }
+
+      const btn1 = document.getElementById("btnGenFull");
+      const btn2 = document.getElementById("btnGenPtOnly");
+      btn1.disabled = true;
+      btn2.disabled = true;
+
+      try {
+        setProgress(15, "Etapa 1/4: Gerando roteiro em Português (NVI)...", `${theme} (${num_days} dias)`);
+        const ptDraft = await postJson("/generate-pt", { volume_number, theme, num_days, save_to_disk: true });
+
+        if (!fullMode) {
+          setProgress(100, "Roteiro PT gerado! Pronto para revisão.", "Recarregando painel...");
+          setTimeout(() => location.reload(), 900);
+          return;
+        }
+
+        setProgress(40, "Etapa 2/4: Sincronizando versão em Inglês (NIV)...", ptDraft.metadata_pt.title);
+        const bilingual = await postJson("/sync-en", { book_pt: ptDraft, save_to_disk: true });
+
+        setProgress(65, "Etapa 3/4: Gerando ilustrações Bobbie Goods 300 DPI...", `Gerando ${num_days} ilustrações via Cloudflare AI...`);
+        const withImages = await postJson("/generate-images", { book: bilingual, overwrite: true });
+
+        setProgress(90, "Etapa 4/4: Compilando PDFs KDP (PT e EN)...", "WeasyPrint 8.5 × 11 in");
+        await postJson("/build-pdf", { book: withImages, draft_mode: false, languages: ["pt", "en"] });
+
+        setProgress(100, "Livro completo gerado com sucesso!", "Atualizando painel...");
+        setTimeout(() => location.reload(), 1000);
+      } catch (err) {
+        setProgress(100, "Erro durante o processamento", err.message, true);
+      } finally {
+        btn1.disabled = false;
+        btn2.disabled = false;
+      }
+    }
+  </script>
 </body>
 </html>
