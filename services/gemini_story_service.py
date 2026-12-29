@@ -44,16 +44,19 @@ REGRAS INEGOCIÁVEIS DE FIDELIDADE BÍBLICA (GUARDRAILS):
      (exemplo: NÃO colocar arco-íris no céu enquanto a arca ainda navega no dilúvio).
    - O `scene_prompt_en` NUNCA deve pedir texto, letras, placas, cartazes, pergaminhos escritos, balões de fala ou títulos dentro da imagem (evite mencionar palavras como "sign", "label", "banner", "title" ou "written").
    - Use sempre os nomes e descrições consistentes definidos em `character_sheets`.
-   - ESTILO VISUAL E COERÊNCIA ESPACIAL (OBRIGATÓRIO EM `character_sheets` E `scene_prompt_en`):
-     1) Quando a cena tiver personagens (ex: Noé, Davi, Adão), retrate-os como bichinhos fofos antropomórficos
-        (ursinhos gordinhos / cachorrinhos fofos com olhinhos de pontinho preto `tiny black dot eyes`, focinho simples
-        e roupas bíblicas simples), NUNCA rostos humanos realistas.
-     2) Se a passagem bíblica ainda NÃO tiver animais ou pessoas (ex: Dias 1 a 4 da Criação), NÃO coloque ursinhos
-        nem animais no `scene_prompt_en` — descreva apenas os elementos daquela passagem (luz, nuvens, oceanos,
-        colinas, árvores frutíferas, sol/lua/estrelas) em traço fofo de livro de colorir.
-     3) Seja 100% positivo e espacialmente claro no `scene_prompt_en` (nunca escreva "no fish in sky", escreva
-        "Upper sky: birds flying among clouds. Lower underwater sea: fish swimming beneath ocean waves") para que
-        nenhum elemento apareça no lugar errado.
+   - CONTRATO VISUAL (SINCRONIA OBRIGATÓRIA ENTRE TEXTO E DESENHO):
+     Para cada dia, `scene_prompt_en` DEVE retratar exatamente o momento físico mais marcante descrito no 2º ou
+     3º parágrafo do devocional, seguindo estas 4 travas:
+     1) Apenas 1 cena principal congelada no tempo (nunca junte "antes e depois" na mesma imagem).
+     2) Zero abstrações: traduza sentimentos ("fé", "obediência", "confiança") em postura corporal e ação visível
+        ("kneeling with folded hands", "holding a wooden hammer", "looking up with a warm smile").
+     3) Máximo de 1 a 3 elementos em primeiro plano (ex: personagem + objeto principal ou 2 animais) e fundo simples
+        com linhas amplas fáceis de colorir.
+     4) Se a passagem ainda não tiver animais/pessoas (ex: Dias 1 a 4 da Criação), NÃO coloque bichinhos nem pessoas;
+        se houver zonas distintas (ex: céu e mar), separe espacialmente ("Upper sky: ... Lower underwater sea: ...").
+   - CHECKLIST ANTES DE RETORNAR O JSON:
+     Confirme que o gancho conecta com uma criança de 6 a 10 anos, que não há acréscimos extrabíblicos, que a
+     frase-síntese é memorável e que alguém olhando SÓ para o desenho adivinha qual parte do devocional ele ilustra.
 5. AUDITORIA OBRIGATÓRIA:
    - Preencha o objeto `audit` (`exact_passage_range`, `core_doctrinal_truth`, `visual_accuracy_notes`)
      com rigor antes de redigir os textos de cada dia.

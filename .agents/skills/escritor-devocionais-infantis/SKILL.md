@@ -54,3 +54,22 @@ Inclua **sempre** uma seção final curta que tire a criança da leitura passiva
 - **Atividade:**
   1) Em qual situação do seu dia é mais difícil obedecer aos seus pais ou a Deus?
   2) O que você pode fazer hoje para mostrar que confia no cuidado de Deus?
+
+## Contrato Visual (Sincronia Obrigatória entre Texto e Desenho)
+
+Para cada dia escrito, o campo `scene_prompt_en` (em inglês) DEVE representar exatamente o **momento físico mais marcante** descrito no 2º ou 3º parágrafo do devocional.
+
+### Regras para escrever `scene_prompt_en`:
+1. **Apenas 1 cena principal:** Escolha um único instante congelado no tempo (nunca junte "antes e depois" na mesma imagem).
+2. **Zero abstrações:** Não descreva sentimentos invisíveis ("confiança", "fé", "obediência") sem traduzi-los em linguagem corporal visível ("smiling warmly", "kneeling with folded hands", "pointing toward the wooden ark").
+3. **Respeite a cronologia exata:** Use o campo `audit.visual_accuracy_notes` como trava. Se a passagem do dia ainda não tem chuva ou arco-íris, mantenha esses elementos fora da cena.
+4. **Enquadramento pensado para colorir (6 a 10 anos):**
+   - No máximo 1 a 3 elementos em primeiro plano (ex.: personagem + objeto principal ou 2 animais).
+   - Fundo simples com linhas amplas para facilitar a pintura com lápis de cor ou canetinha.
+   - Sempre manter o estilo de traço limpo, fundo branco puro, sem sombreado, sem tons de cinza e sem texto.
+
+## Checklist de Qualidade Antes de Retornar o JSON
+- O gancho inicial conecta com o cotidiano real de uma criança de 6 a 10 anos?
+- O texto bíblico conta a história sem inventar diálogos ou fatos extrabíblicos?
+- A frase-síntese final resume a lição em uma frase simples e memorável?
+- Se alguém olhar **só para o desenho**, consegue adivinhar sobre qual parte do devocional daquele dia ele fala?
