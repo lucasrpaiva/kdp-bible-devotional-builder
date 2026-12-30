@@ -156,17 +156,15 @@
       flex-direction: column;
       justify-content: space-between;
       padding: 0.65in 0.775in 0.65in 0.65in;
+      {% if cover_art_uri %}
+      background-image: url('{{ cover_art_uri }}');
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      {% else %}
       background: linear-gradient(180deg, #38bdf8 0%, #1d4ed8 100%);
+      {% endif %}
       overflow: hidden;
-    }
-
-    .front-bg-art {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      z-index: 0;
     }
 
     .front-overlay {
@@ -271,9 +269,6 @@
 
     <!-- FRONT COVER -->
     <section class="front-cover">
-      {% if cover_art_uri %}
-        <img class="front-bg-art" src="{{ cover_art_uri }}" alt="Cover Art" />
-      {% endif %}
       <div class="front-overlay">
         <div class="front-top-card">
           <div class="front-series">{{ meta.series_name }} &bull; Vol. {{ book.volume_number }}</div>

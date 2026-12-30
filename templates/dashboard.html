@@ -411,9 +411,12 @@
               {% endfor %}
               <button class="btn btn-green btn-sm" onclick="rebuildPdfs({{ vol.volume_number }}, this)">Recompilar PDFs KDP</button>
               <label class="btn btn-outline btn-sm" style="margin:0; cursor:pointer;">
-                Upload Arte Capa
+                {{ "Trocar Arte Capa" if vol.cover_art_url else "Upload Arte Capa" }}
                 <input type="file" accept="image/*" style="display:none;" onchange="uploadCoverArt({{ vol.volume_number }}, this)" />
               </label>
+              {% if vol.cover_art_url %}
+                <a class="btn btn-outline btn-sm" href="{{ vol.cover_art_url }}" target="_blank">Ver Arte Capa</a>
+              {% endif %}
               <button class="btn btn-outline btn-sm" onclick="buildCovers({{ vol.volume_number }}, this)">Gerar Capa + Contracapa ({{ vol.cover_dims.total_width_in }}×{{ vol.cover_dims.total_height_in }} in)</button>
               <button class="btn btn-outline btn-sm" onclick="loadKdpSeo({{ vol.volume_number }})">SEO &amp; Prompt de Capa</button>
             </div>
