@@ -78,15 +78,22 @@ class CoverBuilderService:
         meta = book.metadata_pt if lang_norm == "pt" else book.metadata_en
         labels = COVER_LABELS[lang_norm]
 
-        # Cover & Back-Cover background art if uploaded
-        cover_art_path = self.settings.images_dir / f"vol_{book.volume_number:02d}" / f"vol_{book.volume_number:02d}_cover_art.png"
-        cover_art_uri = cover_art_path.resolve().as_uri() if cover_art_path.exists() else None
-        back_cover_art_path = self.settings.images_dir / f"vol_{book.volume_number:02d}" / f"vol_{book.volume_number:02d}_back_cover_art.png"
+        # Language-specific Cover art (PT / EN) with fallback to legacy shared cover_art.png
+        vol_img_dir = self.settings.images_dir / f"vol_{book.volume_number:02d}"
+        cover_art_lang_path = vol_img_dir / f"vol_{book.volume_number:02d}_cover_art_{lang_norm}.png"
+        cover_art_legacy_path = vol_img_dir / f"vol_{book.volume_number:02d}_cover_art.png"
+        if cover_art_lang_path.exists():
+            cover_art_uri = cover_art_lang_path.resolve().as_uri()
+        elif cover_art_legacy_path.exists():
+            cover_art_uri = cover_art_legacy_path.resolve().as_uri()
+        else:
+            cover_art_uri = None
+
+        back_cover_art_path = vol_img_dir / f"vol_{book.volume_number:02d}_back_cover_art.png"
         back_cover_art_uri = back_cover_art_path.resolve().as_uri() if back_cover_art_path.exists() else None
 
         # Up to 2 interior coloring sample thumbnails for the back cover
         sample_images: list[str] = []
-        vol_img_dir = self.settings.images_dir / f"vol_{book.volume_number:02d}"
         if vol_img_dir.exists():
             for p in sorted(vol_img_dir.glob(f"vol_{book.volume_number:02d}_day_*.png"))[:2]:
                 sample_images.append(p.resolve().as_uri())

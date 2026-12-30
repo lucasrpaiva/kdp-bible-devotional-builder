@@ -276,6 +276,7 @@
 
     <!-- FRONT COVER -->
     <section class="front-cover">
+      {% if not cover_art_uri %}
       <div class="front-overlay">
         <div class="front-top-card">
           <div class="front-series">{{ meta.series_name }} &bull; Vol. {{ book.volume_number }}</div>
@@ -289,6 +290,7 @@
           <span class="front-pill">{{ book.num_days }} {{ labels.days_suffix }}</span>
         </div>
       </div>
+      {% endif %}
     </section>
   </div>
 </body>

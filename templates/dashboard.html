@@ -410,36 +410,50 @@
                 <a class="btn btn-primary btn-sm" href="/download-pdf/{{ pdf.name }}" target="_blank">Baixar {{ pdf.name }} ({{ pdf.size_kb }} KB)</a>
               {% endfor %}
               <button class="btn btn-green btn-sm" onclick="rebuildPdfs({{ vol.volume_number }}, this)">Recompilar PDFs KDP</button>
-              <label class="btn btn-outline btn-sm" style="margin:0; cursor:pointer;">
-                {{ "Trocar Arte Capa" if vol.cover_art_url else "Upload Arte Capa" }}
-                <input type="file" accept="image/*" style="display:none;" onchange="uploadCoverArt({{ vol.volume_number }}, this)" />
-              </label>
-              {% if vol.cover_art_url %}
-                <a class="btn btn-outline btn-sm" href="{{ vol.cover_art_url }}" target="_blank">Ver Arte Capa</a>
-              {% endif %}
               <button class="btn btn-outline btn-sm" onclick="buildCovers({{ vol.volume_number }}, this)">Gerar Capa + Contracapa ({{ vol.cover_dims.total_width_in }}×{{ vol.cover_dims.total_height_in }} in)</button>
               <button class="btn btn-outline btn-sm" onclick="loadKdpSeo({{ vol.volume_number }})">SEO &amp; Prompt de Capa</button>
             </div>
 
             {% if vol.day_cards %}
-              <div class="section-title">Capa, Contracapa &amp; Ilustrações (Modo Híbrido: Copiar Prompt &rarr; Upload 300 DPI)</div>
+              <div class="section-title">Capa PT, Capa EN, Contracapa &amp; Ilustrações (Modo Híbrido)</div>
               <div class="thumbs">
-                <!-- Front Cover Card -->
+                <!-- Front Cover PT Card -->
                 <div class="thumb-link" style="cursor:default; display:flex; flex-direction:column; border-color:#93c5fd;">
-                  {% if vol.cover_art_url %}
-                    <img src="{{ vol.cover_art_url }}" alt="Capa Colorida" loading="lazy" style="cursor:pointer;" onclick="openLightbox('{{ vol.cover_art_url }}', 'Volume {{ vol.volume_number }} — Capa Colorida')" />
+                  {% if vol.cover_art_pt_url %}
+                    <img src="{{ vol.cover_art_pt_url }}" alt="Capa Colorida PT" loading="lazy" style="cursor:pointer;" onclick="openLightbox('{{ vol.cover_art_pt_url }}', 'Volume {{ vol.volume_number }} — Capa Colorida PT')" />
                   {% else %}
                     <div style="height:230px; display:flex; align-items:center; justify-content:center; padding:12px; color:#1e40af; font-size:0.78rem; border-bottom:1px solid var(--border); background:#eff6ff;">
-                      Sem arte de capa ainda.<br/>Copie o prompt e suba a arte colorida.
+                      Sem Capa PT ainda.<br/>Copie o prompt PT e suba a capa do Gemini.
                     </div>
                   {% endif %}
                   <div style="padding:8px; display:flex; flex-direction:column; gap:6px; text-align:left;">
-                    <div style="font-size:0.8rem; font-weight:700; color:#1e40af;">Capa Colorida (Frente)</div>
+                    <div style="font-size:0.8rem; font-weight:700; color:#1e40af;">Capa Colorida (PT)</div>
                     <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                      <button class="btn btn-outline btn-sm" style="flex:1; justify-content:center;" data-prompt="{{ vol.cover_prompt }}" onclick="copyPrompt(this, this.dataset.prompt)">Copiar Prompt</button>
+                      <button class="btn btn-outline btn-sm" style="flex:1; justify-content:center;" data-prompt="{{ vol.cover_prompt_pt }}" onclick="copyPrompt(this, this.dataset.prompt)">Copiar Prompt</button>
                       <label class="btn btn-primary btn-sm" style="flex:1; justify-content:center; margin:0; cursor:pointer;">
                         Upload
-                        <input type="file" accept="image/*" style="display:none;" onchange="uploadCoverArt({{ vol.volume_number }}, this)" />
+                        <input type="file" accept="image/*" style="display:none;" onchange="uploadCoverArt({{ vol.volume_number }}, 'pt', this)" />
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Front Cover EN Card -->
+                <div class="thumb-link" style="cursor:default; display:flex; flex-direction:column; border-color:#93c5fd;">
+                  {% if vol.cover_art_en_url %}
+                    <img src="{{ vol.cover_art_en_url }}" alt="Capa Colorida EN" loading="lazy" style="cursor:pointer;" onclick="openLightbox('{{ vol.cover_art_en_url }}', 'Volume {{ vol.volume_number }} — Capa Colorida EN')" />
+                  {% else %}
+                    <div style="height:230px; display:flex; align-items:center; justify-content:center; padding:12px; color:#1e40af; font-size:0.78rem; border-bottom:1px solid var(--border); background:#eff6ff;">
+                      Sem Capa EN ainda.<br/>Copie o prompt EN e suba a capa do Gemini.
+                    </div>
+                  {% endif %}
+                  <div style="padding:8px; display:flex; flex-direction:column; gap:6px; text-align:left;">
+                    <div style="font-size:0.8rem; font-weight:700; color:#1e40af;">Capa Colorida (EN)</div>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                      <button class="btn btn-outline btn-sm" style="flex:1; justify-content:center;" data-prompt="{{ vol.cover_prompt_en }}" onclick="copyPrompt(this, this.dataset.prompt)">Copiar Prompt</button>
+                      <label class="btn btn-primary btn-sm" style="flex:1; justify-content:center; margin:0; cursor:pointer;">
+                        Upload
+                        <input type="file" accept="image/*" style="display:none;" onchange="uploadCoverArt({{ vol.volume_number }}, 'en', this)" />
                       </label>
                     </div>
                   </div>
@@ -639,20 +653,20 @@
       }
     }
 
-    async function uploadCoverArt(volNum, inputEl) {
+    async function uploadCoverArt(volNum, lang, inputEl) {
       const file = inputEl.files[0];
       if (!file) return;
       const formData = new FormData();
       formData.append("file", file);
-      setProgress(50, `Enviando arte colorida da capa (Vol. ${volNum})...`, file.name);
+      setProgress(50, `Enviando arte colorida da capa ${lang.toUpperCase()} (Vol. ${volNum})...`, file.name);
       try {
-        const res = await fetch(`/api/upload-cover/${volNum}`, {
+        const res = await fetch(`/api/upload-cover/${volNum}?lang=${lang}`, {
           method: "POST",
           body: formData,
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.detail || "Erro no upload da capa");
-        setProgress(100, "Arte da capa salva em 300 DPI!", "Atualizando painel...");
+        setProgress(100, `Capa ${lang.toUpperCase()} salva em 300 DPI!`, "Atualizando painel...");
         setTimeout(() => location.reload(), 600);
       } catch (err) {
         setProgress(100, "Erro no upload da capa", err.message, true);

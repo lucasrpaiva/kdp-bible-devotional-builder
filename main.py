@@ -144,10 +144,15 @@ def dashboard() -> HTMLResponse:
                 "edit_count": st.get("edit_count", 0),
                 "images": [],
                 "day_cards": [],
-                "cover_art_url": None,
+                "cover_art_pt_url": None,
+                "cover_art_en_url": None,
                 "back_cover_art_url": None,
-                "cover_prompt": "",
+                "cover_prompt_pt": "",
+                "cover_prompt_en": "",
                 "back_cover_prompt": "",
+                "title_en": "",
+                "subtitle_en": "",
+                "subtitle_pt": "",
                 "cover_dims": CoverBuilderService.calculate_dimensions(0),
                 "pdfs": [],
             }
@@ -163,6 +168,9 @@ def dashboard() -> HTMLResponse:
         data = _read_json_safe(b, {})
         if isinstance(data, dict):
             vol["title"] = data.get("metadata_pt", {}).get("title") or vol["title"]
+            vol["subtitle_pt"] = data.get("metadata_pt", {}).get("subtitle") or vol["subtitle_pt"]
+            vol["title_en"] = data.get("metadata_en", {}).get("title") or vol["title_en"]
+            vol["subtitle_en"] = data.get("metadata_en", {}).get("subtitle") or vol["subtitle_en"]
             vol["theme"] = data.get("theme") or vol["theme"]
             vol["num_days"] = data.get("num_days") or vol["num_days"]
         if b.name.endswith("_pt_draft.json"):
@@ -193,19 +201,34 @@ def dashboard() -> HTMLResponse:
     # Build per-day cards (prompt + image status) for hybrid mode
     for vnum, vol in vol_map.items():
         vol["cover_dims"] = CoverBuilderService.calculate_dimensions(vol["num_days"])
-        cover_art_path = settings.images_dir / f"vol_{vnum:02d}" / f"vol_{vnum:02d}_cover_art.png"
-        if cover_art_path.exists():
-            vol["cover_art_url"] = f"/view-image/vol_{vnum:02d}/{cover_art_path.name}?v={int(cover_art_path.stat().st_mtime)}"
-        back_art_path = settings.images_dir / f"vol_{vnum:02d}" / f"vol_{vnum:02d}_back_cover_art.png"
+        vol_img_dir = settings.images_dir / f"vol_{vnum:02d}"
+        cover_pt_path = vol_img_dir / f"vol_{vnum:02d}_cover_art_pt.png"
+        if cover_pt_path.exists():
+            vol["cover_art_pt_url"] = f"/view-image/vol_{vnum:02d}/{cover_pt_path.name}?v={int(cover_pt_path.stat().st_mtime)}"
+        cover_en_path = vol_img_dir / f"vol_{vnum:02d}_cover_art_en.png"
+        if cover_en_path.exists():
+            vol["cover_art_en_url"] = f"/view-image/vol_{vnum:02d}/{cover_en_path.name}?v={int(cover_en_path.stat().st_mtime)}"
+        back_art_path = vol_img_dir / f"vol_{vnum:02d}_back_cover_art.png"
         if back_art_path.exists():
             vol["back_cover_art_url"] = f"/view-image/vol_{vnum:02d}/{back_art_path.name}?v={int(back_art_path.stat().st_mtime)}"
 
         seo_data = _read_json_safe(settings.books_dir / f"vol_{vnum:02d}_kdp_seo.json", {})
-        vol["cover_prompt"] = seo_data.get("cover_prompt_en") or (
-            f"Full-color cozy children's book cover illustration (no text, no title, no letters) "
-            f"in Bobbie Goods cute kawaii style for the biblical theme '{vol['theme']}'. "
-            f"Warm joyful pastel colors, friendly cute anthropomorphic teddy-bear characters, "
-            f"soft sunlight, lush clean background, vertical 3:4 portrait composition."
+        t_pt = vol["title"]
+        s_pt = vol["subtitle_pt"]
+        t_en = vol["title_en"] or vol["title"]
+        s_en = vol["subtitle_en"] or vol["subtitle_pt"]
+
+        vol["cover_prompt_pt"] = (
+            f"Full-color cozy children's book cover illustration in Bobbie Goods cute kawaii style "
+            f"for the biblical theme '{vol['theme']}'. Include clean, bold, playful hand-lettered Portuguese "
+            f"book title \"{t_pt}\" at the top and subtitle \"{s_pt}\" below it, plus a small badge \"6 a 10 anos • NVI\". "
+            f"Warm joyful pastel colors, cute anthropomorphic teddy-bear characters, soft sunlight, vertical 3:4 portrait."
+        )
+        vol["cover_prompt_en"] = seo_data.get("cover_prompt_en") or (
+            f"Full-color cozy children's book cover illustration in Bobbie Goods cute kawaii style "
+            f"for the biblical theme '{vol['theme']}'. Include clean, bold, playful hand-lettered English "
+            f"book title \"{t_en}\" at the top and subtitle \"{s_en}\" below it, plus a small badge \"Ages 6-10 • NIV\". "
+            f"Warm joyful pastel colors, cute anthropomorphic teddy-bear characters, soft sunlight, vertical 3:4 portrait."
         )
         vol["back_cover_prompt"] = (
             f"Full-color cozy soft pastel background illustration (completely textless, no words, no characters in the center) "
@@ -736,11 +759,16 @@ def rebuild_volume_pdfs(volume_number: int) -> dict[str, object]:
 @app.post("/api/upload-cover/{volume_number}")
 async def upload_cover_art(
     volume_number: int,
+    lang: str = "pt",
     file: UploadFile = File(...),
 ) -> dict[str, object]:
-    """Recebe a arte colorida da capa (ex: gerada no Gemini Web) e salva em 300 DPI colorida."""
+    """Recebe a arte colorida da capa (PT ou EN) e salva em 300 DPI colorida."""
     import io
     from PIL import Image
+
+    lang_norm = lang.lower().strip()
+    if lang_norm not in ("pt", "en"):
+        raise HTTPException(status_code=400, detail="lang deve ser 'pt' ou 'en'.")
 
     settings = get_settings()
     raw_bytes = await file.read()
@@ -749,7 +777,7 @@ async def upload_cover_art(
 
     vol_dir = settings.images_dir / f"vol_{volume_number:02d}"
     vol_dir.mkdir(parents=True, exist_ok=True)
-    out_path = vol_dir / f"vol_{volume_number:02d}_cover_art.png"
+    out_path = vol_dir / f"vol_{volume_number:02d}_cover_art_{lang_norm}.png"
 
     try:
         with Image.open(io.BytesIO(raw_bytes)) as img:
@@ -758,7 +786,7 @@ async def upload_cover_art(
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Imagem inválida: {exc}") from exc
 
-    _record_activity(volume_number, "Arte colorida da capa enviada", out_path.name)
+    _record_activity(volume_number, f"Arte colorida da capa ({lang_norm.upper()}) enviada", out_path.name)
     return {
         "status": "ok",
         "cover_art_url": f"/view-image/vol_{volume_number:02d}/{out_path.name}?v={int(out_path.stat().st_mtime)}",
