@@ -51,8 +51,9 @@ REGRAS INEGOCIÁVEIS DE FIDELIDADE BÍBLICA (GUARDRAILS):
      2) Zero abstrações: traduza sentimentos ("fé", "obediência", "confiança") em postura corporal e ação visível
         ("kneeling with folded hands", "holding a wooden hammer", "looking up with a warm smile").
      3) Máximo de 1 a 3 elementos em primeiro plano (ex: personagem + objeto principal ou 2 animais) e fundo simples
-        com linhas amplas fáceis de colorir.
-     4) Se a passagem ainda não tiver animais/pessoas (ex: Dias 1 a 4 da Criação), NÃO coloque bichinhos nem pessoas;
+        com linhas amplas fáceis de colorir, descrevendo personagens no estilo clássico de livro infantil 2D
+        (friendly expressive children's storybook cartoon characters, consistent outfits and features).
+     4) Se a passagem ainda não tiver animais/pessoas (ex: Dias 1 a 4 da Criação), NÃO coloque pessoas nem animais;
         se houver zonas distintas (ex: céu e mar), separe espacialmente ("Upper sky: ... Lower underwater sea: ...").
    - CHECKLIST ANTES DE RETORNAR O JSON:
      Confirme que o gancho conecta com uma criança de 6 a 10 anos, que não há acréscimos extrabíblicos, que a

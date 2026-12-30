@@ -351,7 +351,14 @@
             <div class="vol-header">
               <div>
                 <h2 class="vol-title">Volume {{ vol.volume_number }} — {{ vol.title }}</h2>
-                <div class="vol-sub">{{ vol.theme }} &bull; {{ vol.num_days }} dias</div>
+                <div class="vol-sub">
+                  {{ vol.theme }} &bull; {{ vol.num_days }} dias ({{ 3 + (vol.num_days * 2) }} páginas)
+                  {% if (3 + (vol.num_days * 2)) < 24 %}
+                    &bull; <strong style="color:#b45309;">Modo Teste (&lt; 24 págs KDP)</strong>
+                  {% else %}
+                    &bull; <strong style="color:#15803d;">Pronto p/ KDP (&ge; 24 págs)</strong>
+                  {% endif %}
+                </div>
               </div>
               <div>
                 {% if vol.approval_state == "approved" %}
