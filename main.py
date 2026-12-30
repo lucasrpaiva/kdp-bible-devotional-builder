@@ -145,6 +145,9 @@ def dashboard() -> HTMLResponse:
                 "images": [],
                 "day_cards": [],
                 "cover_art_url": None,
+                "back_cover_art_url": None,
+                "cover_prompt": "",
+                "back_cover_prompt": "",
                 "cover_dims": CoverBuilderService.calculate_dimensions(0),
                 "pdfs": [],
             }
@@ -193,6 +196,22 @@ def dashboard() -> HTMLResponse:
         cover_art_path = settings.images_dir / f"vol_{vnum:02d}" / f"vol_{vnum:02d}_cover_art.png"
         if cover_art_path.exists():
             vol["cover_art_url"] = f"/view-image/vol_{vnum:02d}/{cover_art_path.name}?v={int(cover_art_path.stat().st_mtime)}"
+        back_art_path = settings.images_dir / f"vol_{vnum:02d}" / f"vol_{vnum:02d}_back_cover_art.png"
+        if back_art_path.exists():
+            vol["back_cover_art_url"] = f"/view-image/vol_{vnum:02d}/{back_art_path.name}?v={int(back_art_path.stat().st_mtime)}"
+
+        seo_data = _read_json_safe(settings.books_dir / f"vol_{vnum:02d}_kdp_seo.json", {})
+        vol["cover_prompt"] = seo_data.get("cover_prompt_en") or (
+            f"Full-color cozy children's book cover illustration (no text, no title, no letters) "
+            f"in Bobbie Goods cute kawaii style for the biblical theme '{vol['theme']}'. "
+            f"Warm joyful pastel colors, friendly cute anthropomorphic teddy-bear characters, "
+            f"soft sunlight, lush clean background, vertical 3:4 portrait composition."
+        )
+        vol["back_cover_prompt"] = (
+            f"Full-color cozy soft pastel background illustration (completely textless, no words, no characters in the center) "
+            f"matching a children's book about '{vol['theme']}'. Gentle clouds, soft hills, subtle decorative border, "
+            f"vertical 3:4 portrait composition leaving plenty of calm space in the middle for book synopsis."
+        )
 
         src_name = vol["bilingual_file"] or vol["pt_draft_file"]
         if not src_name:
@@ -743,6 +762,38 @@ async def upload_cover_art(
     return {
         "status": "ok",
         "cover_art_url": f"/view-image/vol_{volume_number:02d}/{out_path.name}?v={int(out_path.stat().st_mtime)}",
+    }
+
+
+@app.post("/api/upload-back-cover/{volume_number}")
+async def upload_back_cover_art(
+    volume_number: int,
+    file: UploadFile = File(...),
+) -> dict[str, object]:
+    """Recebe a arte colorida da contracapa e salva em 300 DPI colorida."""
+    import io
+    from PIL import Image
+
+    settings = get_settings()
+    raw_bytes = await file.read()
+    if not raw_bytes:
+        raise HTTPException(status_code=400, detail="Arquivo vazio.")
+
+    vol_dir = settings.images_dir / f"vol_{volume_number:02d}"
+    vol_dir.mkdir(parents=True, exist_ok=True)
+    out_path = vol_dir / f"vol_{volume_number:02d}_back_cover_art.png"
+
+    try:
+        with Image.open(io.BytesIO(raw_bytes)) as img:
+            rgb = img.convert("RGB")
+            rgb.save(out_path, format="PNG", dpi=(300, 300), optimize=True)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Imagem inválida: {exc}") from exc
+
+    _record_activity(volume_number, "Arte colorida da contracapa enviada", out_path.name)
+    return {
+        "status": "ok",
+        "back_cover_art_url": f"/view-image/vol_{volume_number:02d}/{out_path.name}?v={int(out_path.stat().st_mtime)}",
     }
 
 

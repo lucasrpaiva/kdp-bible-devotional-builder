@@ -78,9 +78,11 @@ class CoverBuilderService:
         meta = book.metadata_pt if lang_norm == "pt" else book.metadata_en
         labels = COVER_LABELS[lang_norm]
 
-        # Cover background art if uploaded
+        # Cover & Back-Cover background art if uploaded
         cover_art_path = self.settings.images_dir / f"vol_{book.volume_number:02d}" / f"vol_{book.volume_number:02d}_cover_art.png"
         cover_art_uri = cover_art_path.resolve().as_uri() if cover_art_path.exists() else None
+        back_cover_art_path = self.settings.images_dir / f"vol_{book.volume_number:02d}" / f"vol_{book.volume_number:02d}_back_cover_art.png"
+        back_cover_art_uri = back_cover_art_path.resolve().as_uri() if back_cover_art_path.exists() else None
 
         # Up to 2 interior coloring sample thumbnails for the back cover
         sample_images: list[str] = []
@@ -104,6 +106,7 @@ class CoverBuilderService:
             labels=labels,
             description=description_override or default_desc,
             cover_art_uri=cover_art_uri,
+            back_cover_art_uri=back_cover_art_uri,
             sample_images=sample_images,
             **dims,
         )

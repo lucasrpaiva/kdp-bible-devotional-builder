@@ -422,8 +422,50 @@
             </div>
 
             {% if vol.day_cards %}
-              <div class="section-title">Dias &amp; Ilustrações (Modo Híbrido: Copiar Prompt &rarr; Upload 300 DPI)</div>
+              <div class="section-title">Capa, Contracapa &amp; Ilustrações (Modo Híbrido: Copiar Prompt &rarr; Upload 300 DPI)</div>
               <div class="thumbs">
+                <!-- Front Cover Card -->
+                <div class="thumb-link" style="cursor:default; display:flex; flex-direction:column; border-color:#93c5fd;">
+                  {% if vol.cover_art_url %}
+                    <img src="{{ vol.cover_art_url }}" alt="Capa Colorida" loading="lazy" style="cursor:pointer;" onclick="openLightbox('{{ vol.cover_art_url }}', 'Volume {{ vol.volume_number }} — Capa Colorida')" />
+                  {% else %}
+                    <div style="height:230px; display:flex; align-items:center; justify-content:center; padding:12px; color:#1e40af; font-size:0.78rem; border-bottom:1px solid var(--border); background:#eff6ff;">
+                      Sem arte de capa ainda.<br/>Copie o prompt e suba a arte colorida.
+                    </div>
+                  {% endif %}
+                  <div style="padding:8px; display:flex; flex-direction:column; gap:6px; text-align:left;">
+                    <div style="font-size:0.8rem; font-weight:700; color:#1e40af;">Capa Colorida (Frente)</div>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                      <button class="btn btn-outline btn-sm" style="flex:1; justify-content:center;" data-prompt="{{ vol.cover_prompt }}" onclick="copyPrompt(this, this.dataset.prompt)">Copiar Prompt</button>
+                      <label class="btn btn-primary btn-sm" style="flex:1; justify-content:center; margin:0; cursor:pointer;">
+                        Upload
+                        <input type="file" accept="image/*" style="display:none;" onchange="uploadCoverArt({{ vol.volume_number }}, this)" />
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Back Cover Card -->
+                <div class="thumb-link" style="cursor:default; display:flex; flex-direction:column; border-color:#93c5fd;">
+                  {% if vol.back_cover_art_url %}
+                    <img src="{{ vol.back_cover_art_url }}" alt="Contracapa Colorida" loading="lazy" style="cursor:pointer;" onclick="openLightbox('{{ vol.back_cover_art_url }}', 'Volume {{ vol.volume_number }} — Contracapa Colorida')" />
+                  {% else %}
+                    <div style="height:230px; display:flex; align-items:center; justify-content:center; padding:12px; color:#1e40af; font-size:0.78rem; border-bottom:1px solid var(--border); background:#eff6ff;">
+                      Contracapa opcional.<br/>Sem arte, usa fundo azul + sinopse.
+                    </div>
+                  {% endif %}
+                  <div style="padding:8px; display:flex; flex-direction:column; gap:6px; text-align:left;">
+                    <div style="font-size:0.8rem; font-weight:700; color:#1e40af;">Contracapa (Verso)</div>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                      <button class="btn btn-outline btn-sm" style="flex:1; justify-content:center;" data-prompt="{{ vol.back_cover_prompt }}" onclick="copyPrompt(this, this.dataset.prompt)">Copiar Prompt</button>
+                      <label class="btn btn-primary btn-sm" style="flex:1; justify-content:center; margin:0; cursor:pointer;">
+                        Upload
+                        <input type="file" accept="image/*" style="display:none;" onchange="uploadBackCoverArt({{ vol.volume_number }}, this)" />
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
                 {% for dc in vol.day_cards %}
                   <div class="thumb-link" style="cursor:default; display:flex; flex-direction:column;">
                     {% if dc.has_image %}
@@ -614,6 +656,26 @@
         setTimeout(() => location.reload(), 600);
       } catch (err) {
         setProgress(100, "Erro no upload da capa", err.message, true);
+      }
+    }
+
+    async function uploadBackCoverArt(volNum, inputEl) {
+      const file = inputEl.files[0];
+      if (!file) return;
+      const formData = new FormData();
+      formData.append("file", file);
+      setProgress(50, `Enviando arte colorida da contracapa (Vol. ${volNum})...`, file.name);
+      try {
+        const res = await fetch(`/api/upload-back-cover/${volNum}`, {
+          method: "POST",
+          body: formData,
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Erro no upload da contracapa");
+        setProgress(100, "Arte da contracapa salva em 300 DPI!", "Atualizando painel...");
+        setTimeout(() => location.reload(), 600);
+      } catch (err) {
+        setProgress(100, "Erro no upload da contracapa", err.message, true);
       }
     }
 
