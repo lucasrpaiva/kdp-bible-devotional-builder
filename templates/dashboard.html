@@ -428,7 +428,7 @@
                     <div style="padding:8px; display:flex; flex-direction:column; gap:6px; text-align:left;">
                       <div style="font-size:0.8rem; font-weight:700;">Dia {{ dc.day_label }} — {{ dc.title }}</div>
                       <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                        <button class="btn btn-outline btn-sm" style="flex:1; justify-content:center;" onclick="copyPrompt(this, {{ dc.full_prompt | tojson }})">Copiar Prompt</button>
+                        <button class="btn btn-outline btn-sm" style="flex:1; justify-content:center;" data-prompt="{{ dc.full_prompt }}" onclick="copyPrompt(this, this.dataset.prompt)">Copiar Prompt</button>
                         <label class="btn btn-primary btn-sm" style="flex:1; justify-content:center; margin:0; cursor:pointer;">
                           Upload
                           <input type="file" accept="image/*" style="display:none;" onchange="uploadDayImage({{ vol.volume_number }}, {{ dc.day_number }}, this)" />
