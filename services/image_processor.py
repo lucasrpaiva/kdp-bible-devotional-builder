@@ -23,12 +23,12 @@ logger = logging.getLogger(__name__)
 
 STYLE_PRESETS: dict[str, str] = {
     "bobbie_goods": (
-        "Bobbie Goods style cozy kawaii coloring book page, cute chubby anthropomorphic teddy bears "
-        "and floppy-eared puppies with tiny black dot eyes and tiny simple noses, thick uniform "
-        "hand-drawn black marker monoline outlines, complete layered cozy scene spanning foreground, "
-        "midground, and background so it never feels empty, all plants, trees, leaves, and nature "
-        "elements drawn with large simple stylized shapes and wide line spacing, zero micro-veins, "
-        "zero fine-line textures, no dense clusters of tiny shapes, hollow white shapes easy to color, "
+        "Cozy cute children's coloring book page in bold marker style, thick uniform "
+        "hand-drawn black monoline outlines, friendly rounded storybook proportions "
+        "(cute rounded human characters for people, and cute natural animals for animals), "
+        "complete layered cozy scene spanning foreground, midground, and background so it never feels empty, "
+        "all plants, trees, leaves, and nature elements drawn with large simple stylized shapes and wide line spacing, "
+        "zero micro-veins, zero fine-line textures, no dense clusters of tiny shapes, hollow white shapes easy to color, "
         "pure white background, clean empty sky, no shading, no solid black fills, no gradients, no grayscale."
     ),
     "storybook_classic": (

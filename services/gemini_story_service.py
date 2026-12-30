@@ -56,9 +56,12 @@ REGRAS INEGOCIÁVEIS DE FIDELIDADE BÍBLICA (GUARDRAILS):
         estilizadas ou nuvens fofas ao fundo). Use APENAS formas grandes, simples e estilizadas com espaçamento
         amplas entre as linhas — nunca aglomerados densos de detalhes minúsculos, cardumes de peixinhos ou texturas
         finas de folhas (em cenas marinhas, use apenas 1 baleia grande fofa totalmente submersa + 2 peixes grandes).
-        Retrate os personagens no estilo fofo "Bobbie Goods" (cute chubby anthropomorphic teddy bears and
-        floppy-eared puppies with tiny black dot eyes, simple cozy biblical tunics, consistent outfits and features;
-        mix of solo and group scenes when biblically accurate).
+        Retrate personagens bíblicos humanos (Adão, Eva, Noé, Davi, etc.) como **seres humanos fofos** em estilo
+        livro infantil acolhedor (cute friendly rounded human characters with warm simple faces and ancient tunics,
+        consistent outfits and features) — NUNCA transforme pessoas em ursinhos ou bichos antropomórficos.
+        Quando a cena for sobre animais (ex: Dia 6 da Criação), desenhe animais reais fofos na natureza (ovelhinha,
+        leãozinho, coelhinho, girafa). No descanso do 7º dia (Gênesis 2:1-3), retrate a Criação serena em paz
+        (jardim tranquilo, rio calmo, árvores, sol suave e animais em repouso), sem ursinhos nem figuras humanas inventadas.
      4) Se a passagem ainda não tiver animais/pessoas (ex: Dias 1 a 4 da Criação), NÃO coloque pessoas nem animais;
         se houver zonas distintas (ex: céu e mar), separe espacialmente ("Upper sky: ... Lower underwater sea: ...").
    - CHECKLIST ANTES DE RETORNAR O JSON:
