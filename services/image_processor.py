@@ -21,17 +21,38 @@ from schemas.book_schema import BookBilingual, CharacterSheet, DevotionalDayBili
 
 logger = logging.getLogger(__name__)
 
-COLORING_BOOK_STYLE_PREFIX = (
-    "Full-page edge-to-edge cozy coloring book page, thick bold chunky black Sharpie marker "
-    "monoline outlines, big simple hollow white shapes filling the entire page, "
-    "pure white background, uncluttered easy-to-color children's illustration, "
-    "no shading, no solid black fills, no gradients, no grayscale, 2D flat kawaii line art."
-)
+STYLE_PRESETS: dict[str, str] = {
+    "storybook_classic": (
+        "Classic children's storybook coloring book page, friendly expressive 2D cartoon "
+        "illustration, thick clean black outlines, full-page rich scenery filling the whole frame, "
+        "hollow white shapes easy to color, pure white background, no shading, no solid black fills, "
+        "no gradients, no grayscale."
+    ),
+    "cute_chibi": (
+        "Cute chibi cartoon children's coloring book page, cheerful rounded characters with big "
+        "expressive eyes and warm smiles, thick clean black outlines, full-frame lively scenery with "
+        "simple chunky elements, hollow white shapes, pure white background, no shading, no solid black fills, "
+        "no gradients, no grayscale."
+    ),
+    "bold_vector": (
+        "Bold flat vector kids coloring book page, extra thick clean black monoline outlines, "
+        "large simple closed shapes easy for markers and crayons, full-page balanced composition "
+        "filling the entire frame, pure white background, zero tiny clutter, no shading, "
+        "no solid black fills, no gradients, no grayscale."
+    ),
+    "bible_classic": (
+        "Traditional illustrated children's Bible coloring book page, timeless storybook line art "
+        "with natural proportions, clear biblical scenery with trees, hills, and soft clouds filling "
+        "the page, crisp clean black outlines, pure white background, no cross-hatching, no shading, "
+        "no solid black fills, no gradients, no grayscale."
+    ),
+}
+
+COLORING_BOOK_STYLE_PREFIX = STYLE_PRESETS["storybook_classic"]
 
 NEGATIVE_CONSTRAINTS = (
-    "No realistic humans, no detailed faces, no words, no letters, "
-    "no title, no signature, no watermark, no speech bubbles, no cross-hatching, "
-    "no gradients, no gray tones, no shadows, no solid black areas."
+    "No words, no letters, no title, no signature, no watermark, no speech bubbles, "
+    "no cross-hatching, no gradients, no gray tones, no shadows, no solid black areas."
 )
 
 
@@ -46,12 +67,16 @@ class ImageProcessorService:
         self.settings = settings or get_settings()
         self.client = genai.Client(api_key=self.settings.gemini_api_key)
 
-    @staticmethod
     def build_full_prompt(
+        self,
         day: DevotionalDayBilingual,
         character_sheets: list[CharacterSheet],
+        style_override: str | None = None,
     ) -> str:
-        """Build a purely positive, spatially clear prompt without negative 'Rules' words that confuse Flux."""
+        """Build a purely positive, spatially clear prompt using the selected style preset."""
+        style_key = (style_override or self.settings.image_style).lower().strip()
+        style_prefix = STYLE_PRESETS.get(style_key, COLORING_BOOK_STYLE_PREFIX)
+
         scene_lower = day.scene_prompt_en.lower()
         relevant_chars = [
             cs for cs in character_sheets if cs.name.lower() in scene_lower
@@ -64,7 +89,7 @@ class ImageProcessorService:
             chars_part = f" Character style: {chars_inline}."
 
         return (
-            f"{COLORING_BOOK_STYLE_PREFIX} "
+            f"{style_prefix} "
             f"Scene: {day.scene_prompt_en}.{chars_part} "
             f"{NEGATIVE_CONSTRAINTS}"
         )

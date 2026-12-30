@@ -560,6 +560,30 @@ def build_pdf(request: BuildPDFRequest) -> BuildPDFResponse:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
+class PreviewStyleRequest(BaseModel):
+    style: str
+    scene_prompt: str
+    seed: int = 777
+
+
+@app.post("/api/preview-style")
+def preview_style(request: PreviewStyleRequest) -> FileResponse:
+    """Gera uma amostra 300 DPI em um estilo específico para comparação visual."""
+    from services.image_processor import NEGATIVE_CONSTRAINTS, STYLE_PRESETS
+
+    settings = get_settings()
+    style_prefix = STYLE_PRESETS.get(request.style)
+    if not style_prefix:
+        raise HTTPException(status_code=400, detail=f"Unknown style: {request.style}")
+
+    img_service = ImageProcessorService(settings)
+    full_prompt = f"{style_prefix} Scene: {request.scene_prompt}. {NEGATIVE_CONSTRAINTS}"
+    raw_bytes = img_service.generate_raw_image(full_prompt, seed=request.seed)
+    out_path = settings.images_dir / f"preview_{request.style}.png"
+    img_service.process_to_kdp_lineart(raw_bytes, out_path)
+    return FileResponse(path=str(out_path), media_type="image/png", filename=out_path.name)
+
+
 @app.get("/download-pdf/{filename}")
 def download_pdf(filename: str) -> FileResponse:
     """Endpoint auxiliar para baixar um PDF gerado pelo nome do arquivo."""
