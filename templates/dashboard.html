@@ -88,13 +88,39 @@
       margin-bottom: 18px;
       box-shadow: 0 1px 3px rgba(0,0,0,0.04);
     }
+    details.vol-card {
+      padding: 0;
+    }
+    details.vol-card > summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 18px 20px;
+      user-select: none;
+    }
+    details.vol-card > summary::-webkit-details-marker {
+      display: none;
+    }
+    .vol-chevron {
+      display: inline-block;
+      transition: transform 0.2s ease;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-right: 6px;
+    }
+    details.vol-card[open] .vol-chevron {
+      transform: rotate(90deg);
+    }
+    .vol-body {
+      padding: 0 20px 20px;
+      border-top: 1px solid var(--border);
+    }
     .vol-header {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
       gap: 12px;
       flex-wrap: wrap;
-      margin-bottom: 14px;
+      margin-bottom: 0;
     }
     .vol-title { font-size: 1.15rem; font-weight: 700; margin: 0 0 3px; }
     .vol-sub { font-size: 0.86rem; color: var(--muted); }
@@ -348,10 +374,10 @@
         {% endif %}
 
         {% for vol in volumes %}
-          <div class="card">
-            <div class="vol-header">
+          <details class="card vol-card" {% if loop.first %}open{% endif %}>
+            <summary class="vol-header">
               <div>
-                <h2 class="vol-title">Volume {{ vol.volume_number }} — {{ vol.title }}</h2>
+                <h2 class="vol-title"><span class="vol-chevron">&#9654;</span>Volume {{ vol.volume_number }} — {{ vol.title }}</h2>
                 <div class="vol-sub">
                   {{ vol.theme }} &bull; {{ vol.num_days }} dias ({{ 3 + (vol.num_days * 2) }} páginas)
                   {% if (3 + (vol.num_days * 2)) < 24 %}
@@ -372,8 +398,9 @@
                   <span class="badge badge-slate">Em andamento</span>
                 {% endif %}
               </div>
-            </div>
+            </summary>
 
+            <div class="vol-body">
             <div class="stepper">
               <div class="step-box {{ 'done' if vol.has_pt_draft else '' }}">
                 <div class="step-label">1. Roteiro PT</div>
@@ -503,7 +530,8 @@
                 {% endfor %}
               </div>
             {% endif %}
-          </div>
+            </div>
+          </details>
         {% endfor %}
       </div>
 
