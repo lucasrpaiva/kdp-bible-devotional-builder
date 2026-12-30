@@ -132,9 +132,9 @@ class GeminiStoryService:
         self,
         contents: str,
         config: types.GenerateContentConfig,
-        max_attempts_per_model: int = 3,
+        max_attempts_per_model: int = 2,
     ) -> Any:
-        """Retry transient Gemini 503/429 spikes and fall back to alternative text models."""
+        """Retry transient Gemini 503/429 spikes briefly and fall back quickly to alternative models."""
         candidate_models = list(
             dict.fromkeys(
                 [
@@ -147,7 +147,7 @@ class GeminiStoryService:
         last_exc: Exception | None = None
 
         for model_name in candidate_models:
-            delay = 2.5
+            delay = 1.5
             for attempt in range(1, max_attempts_per_model + 1):
                 try:
                     return self.client.models.generate_content(

@@ -6,11 +6,12 @@ import json
 import logging
 import re
 import urllib.request
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import BackgroundTasks, FastAPI, HTTPException
 from fastapi.responses import FileResponse, HTMLResponse
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from pydantic import BaseModel
@@ -34,6 +35,8 @@ logging.basicConfig(
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
 )
 logger = logging.getLogger("kdp-builder-api")
+
+JOBS: dict[str, dict[str, Any]] = {}
 
 app = FastAPI(
     title="KDP Bible Devotional & Coloring Book Builder",
@@ -340,6 +343,59 @@ def list_available_models() -> dict[str, list[str]]:
         m for m in models if any(k in m.lower() for k in ("imagen", "image"))
     ]
     return {"image_models": image_models, "all_models_count": [str(len(models))]}
+
+
+@app.get("/api/jobs/{job_id}")
+def get_job_status(job_id: str) -> dict[str, Any]:
+    """Consulta o status de um job assíncrono iniciado pelo dashboard."""
+    job = JOBS.get(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found.")
+    return job
+
+
+@app.post("/api/jobs/generate-pt")
+def start_generate_pt_job(
+    request: GeneratePTRequest,
+    background_tasks: BackgroundTasks,
+) -> dict[str, str]:
+    """Inicia /generate-pt em background para evitar timeout de 100s da Cloudflare."""
+    job_id = uuid.uuid4().hex
+    JOBS[job_id] = {"status": "running", "result": None, "error": None}
+
+    def _run() -> None:
+        try:
+            res = generate_pt(request)
+            JOBS[job_id] = {"status": "done", "result": res.model_dump(), "error": None}
+        except HTTPException as exc:
+            JOBS[job_id] = {"status": "error", "result": None, "error": str(exc.detail)}
+        except Exception as exc:
+            JOBS[job_id] = {"status": "error", "result": None, "error": str(exc)}
+
+    background_tasks.add_task(_run)
+    return {"job_id": job_id}
+
+
+@app.post("/api/jobs/sync-en")
+def start_sync_en_job(
+    request: SyncENRequest,
+    background_tasks: BackgroundTasks,
+) -> dict[str, str]:
+    """Inicia /sync-en em background para evitar timeout de 100s da Cloudflare."""
+    job_id = uuid.uuid4().hex
+    JOBS[job_id] = {"status": "running", "result": None, "error": None}
+
+    def _run() -> None:
+        try:
+            res = sync_en(request)
+            JOBS[job_id] = {"status": "done", "result": res.model_dump(), "error": None}
+        except HTTPException as exc:
+            JOBS[job_id] = {"status": "error", "result": None, "error": str(exc.detail)}
+        except Exception as exc:
+            JOBS[job_id] = {"status": "error", "result": None, "error": str(exc)}
+
+    background_tasks.add_task(_run)
+    return {"job_id": job_id}
 
 
 @app.post("/generate-pt", response_model=BookDraftPT)

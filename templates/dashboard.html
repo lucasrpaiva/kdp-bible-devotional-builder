@@ -493,6 +493,17 @@
       return data;
     }
 
+    async function runAsyncJob(startUrl, body) {
+      const { job_id } = await postJson(startUrl, body);
+      while (true) {
+        await new Promise((r) => setTimeout(r, 2000));
+        const res = await fetch(`/api/jobs/${job_id}`);
+        const data = await res.json();
+        if (data.status === "done") return data.result;
+        if (data.status === "error") throw new Error(data.error || "Erro no job");
+      }
+    }
+
     async function runPipeline(fullMode) {
       const volume_number = Number(document.getElementById("volNum").value);
       const theme = document.getElementById("themeInput").value.trim();
@@ -509,7 +520,7 @@
 
       try {
         setProgress(15, "Etapa 1/4: Gerando roteiro em Português (NVI)...", `${theme} (${num_days} dias)`);
-        const ptDraft = await postJson("/generate-pt", { volume_number, theme, num_days, save_to_disk: true });
+        const ptDraft = await runAsyncJob("/api/jobs/generate-pt", { volume_number, theme, num_days, save_to_disk: true });
 
         if (!fullMode) {
           setProgress(100, "Roteiro PT gerado! Pronto para revisão.", "Recarregando painel...");
@@ -518,7 +529,7 @@
         }
 
         setProgress(40, "Etapa 2/4: Sincronizando versão em Inglês (NIV)...", ptDraft.metadata_pt.title);
-        const bilingual = await postJson("/sync-en", { book_pt: ptDraft, save_to_disk: true });
+        const bilingual = await runAsyncJob("/api/jobs/sync-en", { book_pt: ptDraft, save_to_disk: true });
 
         const totalDays = bilingual.days.length;
         for (let i = 0; i < totalDays; i++) {
