@@ -434,7 +434,7 @@
                 <a class="btn btn-outline btn-sm" href="/download-book/{{ vol.bilingual_file }}" target="_blank">JSON Bilíngue</a>
               {% endif %}
               {% for pdf in vol.pdfs %}
-                <a class="btn btn-primary btn-sm" href="/download-pdf/{{ pdf.name }}" target="_blank">Baixar {{ pdf.name }} ({{ pdf.size_kb }} KB)</a>
+                <a class="btn btn-primary btn-sm" href="/download-pdf/{{ pdf.name }}?v={{ pdf.mtime }}" target="_blank">Baixar {{ pdf.name }} ({{ pdf.size_kb }} KB)</a>
               {% endfor %}
               <button class="btn btn-green btn-sm" onclick="rebuildPdfs({{ vol.volume_number }}, this)">Recompilar PDFs KDP</button>
               <button class="btn btn-outline btn-sm" onclick="buildCovers({{ vol.volume_number }}, this)">Gerar Capa + Contracapa ({{ vol.cover_dims.total_width_in }}×{{ vol.cover_dims.total_height_in }} in)</button>
@@ -740,7 +740,7 @@
       btn.textContent = "Compilando...";
       try {
         await postJson(`/api/rebuild-pdf/${volNum}`, {});
-        location.reload();
+        window.location.href = `/?v=${Date.now()}`;
       } catch (err) {
         alert("Erro ao recompilar PDFs: " + err.message);
         btn.disabled = false;

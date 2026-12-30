@@ -280,7 +280,11 @@ def dashboard() -> HTMLResponse:
             continue
         vol = _ensure_vol(vnum)
         vol["pdfs"].append(
-            {"name": p.name, "size_kb": max(1, p.stat().st_size // 1024)}
+            {
+                "name": p.name,
+                "size_kb": max(1, p.stat().st_size // 1024),
+                "mtime": int(p.stat().st_mtime),
+            }
         )
 
     volumes = [vol_map[k] for k in sorted(vol_map.keys(), reverse=True)]
@@ -910,4 +914,8 @@ def download_pdf(filename: str) -> FileResponse:
         path=str(pdf_path),
         media_type="application/pdf",
         filename=safe_name,
+        headers={
+            "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+            "Pragma": "no-cache",
+        },
     )
