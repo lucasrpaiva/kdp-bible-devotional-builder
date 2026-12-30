@@ -19,6 +19,7 @@ from schemas.book_schema import (
     BookMetadataEN,
     BookSyncENPayload,
     DevotionalDayBilingual,
+    KdpSeoPack,
 )
 
 logger = logging.getLogger(__name__)
@@ -50,9 +51,12 @@ REGRAS INEGOCIÁVEIS DE FIDELIDADE BÍBLICA (GUARDRAILS):
      1) Apenas 1 cena principal congelada no tempo (nunca junte "antes e depois" na mesma imagem).
      2) Zero abstrações: traduza sentimentos ("fé", "obediência", "confiança") em postura corporal e ação visível
         ("kneeling with folded hands", "holding a wooden hammer", "looking up with a warm smile").
-     3) Máximo de 1 a 3 elementos em primeiro plano (ex: personagem + objeto principal ou 2 animais) e fundo simples
-        com linhas amplas fáceis de colorir, descrevendo personagens no estilo clássico de livro infantil 2D
-        (friendly expressive children's storybook cartoon characters, consistent outfits and features).
+     3) Composição em 3 camadas (sem parecer vazio nem poluído): descreva primeiro plano, plano médio e fundo
+        (ex: pedras/flores grandes simples na frente; personagem + ação principal no meio; colinas suaves, árvores
+        estilizadas ou nuvens fofas ao fundo). Use APENAS formas grandes, simples e estilizadas com espaçamento
+        amplo entre as linhas — nunca aglomerados densos de detalhes minúsculos ou texturas finas de folhas.
+        Retrate personagens no estilo clássico de livro infantil 2D (friendly expressive children's storybook
+        cartoon characters, consistent outfits and features; mix of solo and group scenes when biblically accurate).
      4) Se a passagem ainda não tiver animais/pessoas (ex: Dias 1 a 4 da Criação), NÃO coloque pessoas nem animais;
         se houver zonas distintas (ex: céu e mar), separe espacialmente ("Upper sky: ... Lower underwater sea: ...").
    - CHECKLIST ANTES DE RETORNAR O JSON:
@@ -314,3 +318,38 @@ APPROVED PORTUGUESE JSON:
             character_sheets=deepcopy(book_pt.character_sheets),
             days=bilingual_days,
         )
+
+    def generate_kdp_seo_pack(self, book_data: dict[str, Any]) -> KdpSeoPack:
+        """Generate Amazon KDP SEO descriptions, 7 backend keywords, categories, and cover prompt."""
+        title_pt = book_data.get("metadata_pt", {}).get("title", "")
+        subtitle_pt = book_data.get("metadata_pt", {}).get("subtitle", "")
+        title_en = book_data.get("metadata_en", {}).get("title", title_pt)
+        subtitle_en = book_data.get("metadata_en", {}).get("subtitle", subtitle_pt)
+        theme = book_data.get("theme", "")
+        num_days = book_data.get("num_days", 14)
+
+        prompt = f"""
+Create an Amazon KDP publishing SEO & Cover package for this bilingual children's biblical devotional & coloring book (ages 6-10):
+- Theme: {theme}
+- Days: {num_days}
+- PT Title: {title_pt} — {subtitle_pt}
+- EN Title: {title_en} — {subtitle_en}
+
+Requirements:
+- `description_pt` and `description_en`: 3-5 warm, compelling sentences highlighting biblical fidelity (NVI/NIV), daily devotional + coloring spread (no bleed-through), and family conversation.
+- `keywords_pt` and `keywords_en`: exactly 7 long-tail backend keywords each (under 50 chars each, do NOT repeat words already in the title/subtitle).
+- `suggested_categories_en`: 2 relevant Amazon KDP categories.
+- `cover_prompt_en`: a full-color glossy book cover illustration prompt (text-only prompt) in classic children's storybook 2D style, displaying the title "{title_en}" and subtitle "{subtitle_en}" with large readable props.
+""".strip()
+
+        response = self._call_with_retry(
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json",
+                response_schema=_clean_schema_for_gemini(KdpSeoPack),
+                temperature=0.4,
+            ),
+        )
+        if not response.text:
+            raise RuntimeError("Gemini returned empty response for KDP SEO pack.")
+        return KdpSeoPack.model_validate_json(response.text)

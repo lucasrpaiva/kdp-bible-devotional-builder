@@ -24,9 +24,11 @@ logger = logging.getLogger(__name__)
 STYLE_PRESETS: dict[str, str] = {
     "storybook_classic": (
         "Classic children's storybook coloring book page, friendly expressive 2D cartoon "
-        "illustration, thick clean black outlines, full-page rich scenery filling the whole frame, "
-        "hollow white shapes easy to color, pure white background, no shading, no solid black fills, "
-        "no gradients, no grayscale."
+        "illustration, thick clean black outlines, complete layered scene spanning foreground, "
+        "midground, and background so it never feels empty, all plants, trees, leaves, and nature "
+        "elements drawn with large simple stylized shapes and wide line spacing, zero micro-veins, "
+        "zero fine-line textures, no dense clusters of tiny shapes, hollow white shapes easy to color, "
+        "pure white background, no shading, no solid black fills, no gradients, no grayscale."
     ),
     "cute_chibi": (
         "Cute chibi cartoon children's coloring book page, cheerful rounded characters with big "

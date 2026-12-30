@@ -584,6 +584,30 @@ def preview_style(request: PreviewStyleRequest) -> FileResponse:
     return FileResponse(path=str(out_path), media_type="image/png", filename=out_path.name)
 
 
+@app.post("/api/kdp-seo/{volume_number}")
+def generate_kdp_seo(volume_number: int) -> dict[str, Any]:
+    """Gera pacote de SEO (Descrição, 7 Keywords, Categorias e Prompt de Capa) para Amazon KDP."""
+    settings = get_settings()
+    bilingual_path = settings.books_dir / f"vol_{volume_number:02d}_bilingual.json"
+    draft_path = settings.books_dir / f"vol_{volume_number:02d}_pt_draft.json"
+    seo_path = settings.books_dir / f"vol_{volume_number:02d}_kdp_seo.json"
+
+    if seo_path.exists():
+        return json.loads(seo_path.read_text(encoding="utf-8"))
+
+    source_path = bilingual_path if bilingual_path.exists() else draft_path
+    if not source_path.exists():
+        raise HTTPException(status_code=404, detail=f"Volume {volume_number} not found.")
+
+    book_data = json.loads(source_path.read_text(encoding="utf-8"))
+    story_service = GeminiStoryService(settings)
+    seo_pack = story_service.generate_kdp_seo_pack(book_data)
+    seo_dict = seo_pack.model_dump()
+    seo_path.write_text(json.dumps(seo_dict, ensure_ascii=False, indent=2), encoding="utf-8")
+    _record_activity(volume_number, "Pacote SEO & Capa KDP gerado", "7 keywords + descrições + capa")
+    return seo_dict
+
+
 @app.get("/download-pdf/{filename}")
 def download_pdf(filename: str) -> FileResponse:
     """Endpoint auxiliar para baixar um PDF gerado pelo nome do arquivo."""

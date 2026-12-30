@@ -408,6 +408,7 @@
               {% for pdf in vol.pdfs %}
                 <a class="btn btn-primary btn-sm" href="/download-pdf/{{ pdf.name }}" target="_blank">Baixar {{ pdf.name }} ({{ pdf.size_kb }} KB)</a>
               {% endfor %}
+              <button class="btn btn-outline btn-sm" onclick="loadKdpSeo({{ vol.volume_number }})">SEO &amp; Capa KDP</button>
             </div>
 
             {% if vol.images %}
@@ -464,7 +465,40 @@
     </div>
   </div>
 
+  <div class="lightbox" id="seoModal" onclick="if (event.target === this) closeSeoModal()">
+    <div class="lightbox-inner" style="max-width:760px; overflow-y:auto;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong id="seoTitle">Pacote SEO &amp; Capa Amazon KDP</strong>
+        <button class="btn btn-primary btn-sm" onclick="closeSeoModal()">Fechar</button>
+      </div>
+      <div id="seoBody" style="font-size:0.88rem; line-height:1.55;">Carregando...</div>
+    </div>
+  </div>
+
   <script>
+    async function loadKdpSeo(volNum) {
+      const modal = document.getElementById("seoModal");
+      const body = document.getElementById("seoBody");
+      document.getElementById("seoTitle").textContent = `Volume ${volNum} — Pacote SEO & Capa Amazon KDP`;
+      body.innerHTML = "Gerando descrições, 7 keywords e prompt de capa...";
+      modal.classList.add("open");
+      try {
+        const data = await postJson(`/api/kdp-seo/${volNum}`, {});
+        body.innerHTML = `
+          <p><strong>Descrição (EN):</strong><br/>${data.description_en}</p>
+          <p><strong>Descrição (PT):</strong><br/>${data.description_pt}</p>
+          <p><strong>7 Keywords KDP (EN):</strong><br/><code>${data.keywords_en.join(" | ")}</code></p>
+          <p><strong>7 Keywords KDP (PT):</strong><br/><code>${data.keywords_pt.join(" | ")}</code></p>
+          <p><strong>Categorias Sugeridas:</strong> ${data.suggested_categories_en.join(" / ")}</p>
+          <p><strong>Prompt de Capa Colorida (EN):</strong><br/><textarea rows="4" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:8px;">${data.cover_prompt_en}</textarea></p>
+        `;
+      } catch (err) {
+        body.innerHTML = `<span style="color:#dc2626;">Erro: ${err.message}</span>`;
+      }
+    }
+    function closeSeoModal() {
+      document.getElementById("seoModal").classList.remove("open");
+    }
     function openLightbox(src, title) {
       document.getElementById("lightboxImg").src = src;
       document.getElementById("lightboxTitle").textContent = title;

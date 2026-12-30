@@ -254,3 +254,41 @@ class BuildPDFResponse(BaseModel):
     volume_number: int
     draft_mode: bool
     generated_files: dict[str, str]
+
+
+class KdpSeoPack(BaseModel):
+    """Amazon KDP listing SEO metadata and full-color cover prompt."""
+
+    description_pt: str = Field(
+        ...,
+        description="Descrição comercial de 3 a 5 frases em Português para Amazon.",
+    )
+    description_en: str = Field(
+        ...,
+        description="3-5 sentence commercial book description in American English for Amazon KDP.",
+    )
+    keywords_pt: List[str] = Field(
+        ...,
+        min_length=7,
+        max_length=7,
+        description="Exatamente 7 palavras-chave/frases de cauda longa em Português (sem repetir palavras do título).",
+    )
+    keywords_en: List[str] = Field(
+        ...,
+        min_length=7,
+        max_length=7,
+        description="Exactly 7 long-tail backend SEO keywords in English for KDP (without repeating title words).",
+    )
+    suggested_categories_en: List[str] = Field(
+        ...,
+        min_length=2,
+        max_length=2,
+        description="2 categorias sugeridas na Amazon KDP.",
+    )
+    cover_prompt_en: str = Field(
+        ...,
+        description=(
+            "Prompt detalhado em inglês para gerar a capa colorida (Full-Color Glossy Cover) "
+            "deste volume, incorporando o título, subtítulo e estética infantil bíblica acolhedora."
+        ),
+    )
