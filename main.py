@@ -219,16 +219,18 @@ def dashboard() -> HTMLResponse:
         s_en = vol["subtitle_en"] or vol["subtitle_pt"]
 
         vol["cover_prompt_pt"] = (
-            f"Full-color cozy children's book cover illustration in Bobbie Goods cute kawaii style "
-            f"for the biblical theme '{vol['theme']}'. Include clean, bold, playful hand-lettered Portuguese "
-            f"book title \"{t_pt}\" at the top and subtitle \"{s_pt}\" below it, plus a small badge \"6 a 10 anos • NVI\". "
-            f"Warm joyful pastel colors, cute anthropomorphic teddy-bear characters, soft sunlight, vertical 3:4 portrait."
+            f"Full-color cozy children's storybook cover illustration (Bobbie Goods inspired warmth, NO teddy bears) "
+            f"for the biblical theme '{vol['theme']}'. At the top: a colorful ribbon banner with crayons reading "
+            f"\"DEVOCIONAL INFANTIL PARA COLORIR\". Below it, bold golden serif title \"{t_pt}\", crisp white "
+            f"subtitle \"{s_pt}\", and a small ribbon badge \"VOLUME {vnum}\". Joyful nature scene matching the theme, "
+            f"warm golden sunlight, vertical 3:4 portrait."
         )
         vol["cover_prompt_en"] = seo_data.get("cover_prompt_en") or (
-            f"Full-color cozy children's book cover illustration in Bobbie Goods cute kawaii style "
-            f"for the biblical theme '{vol['theme']}'. Include clean, bold, playful hand-lettered English "
-            f"book title \"{t_en}\" at the top and subtitle \"{s_en}\" below it, plus a small badge \"Ages 6-10 • NIV\". "
-            f"Warm joyful pastel colors, cute anthropomorphic teddy-bear characters, soft sunlight, vertical 3:4 portrait."
+            f"Full-color cozy children's storybook cover illustration (Bobbie Goods inspired warmth, NO teddy bears) "
+            f"for the biblical theme '{vol['theme']}'. At the top: a colorful ribbon banner with crayons reading "
+            f"\"KIDS BIBLE COLORING DEVOTIONAL\". Below it, bold golden serif title \"{t_en}\", crisp white "
+            f"subtitle \"{s_en}\", and a small ribbon badge \"VOLUME {vnum}\". Joyful nature scene matching the theme, "
+            f"warm golden sunlight, vertical 3:4 portrait."
         )
         vol["back_cover_prompt"] = (
             f"Full-color cozy soft pastel background illustration (completely textless, no words, no characters in the center) "
