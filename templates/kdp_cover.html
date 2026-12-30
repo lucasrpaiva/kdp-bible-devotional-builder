@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="UTF-8" />
+  <title>{{ meta.title }} — KDP Cover</title>
+  <style>
+    @page {
+      size: {{ total_width_in }}in {{ total_height_in }}in;
+      margin: 0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      width: {{ total_width_in }}in;
+      height: {{ total_height_in }}in;
+      font-family: "DejaVu Sans", Arial, sans-serif;
+      background: linear-gradient(135deg, #1e3a8a 0%, #0f172a 100%);
+      color: #ffffff;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .cover-wrap {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: row;
+    }
+
+    /* Left: Back Cover (0.125in bleed + 8.5in trim) */
+    .back-cover {
+      width: 8.625in;
+      height: {{ total_height_in }}in;
+      padding: 0.75in 0.65in 0.75in 0.775in;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: linear-gradient(160deg, #1e3a8a 0%, #172554 100%);
+      position: relative;
+    }
+
+    .back-badge {
+      display: inline-block;
+      background: #facc15;
+      color: #0f172a;
+      font-size: 10pt;
+      font-weight: 800;
+      padding: 5px 14px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 14px;
+    }
+
+    .back-title {
+      font-size: 22pt;
+      font-weight: 800;
+      line-height: 1.2;
+      margin-bottom: 14px;
+      color: #ffffff;
+    }
+
+    .back-desc {
+      font-size: 12pt;
+      line-height: 1.6;
+      color: #e2e8f0;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1.5px solid rgba(255, 255, 255, 0.2);
+      border-radius: 14px;
+      padding: 16px 20px;
+      margin-bottom: 18px;
+    }
+
+    .back-highlights {
+      list-style: none;
+      font-size: 11pt;
+      line-height: 1.7;
+      color: #f8fafc;
+      margin-bottom: 18px;
+    }
+
+    .preview-strip {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      margin-bottom: 1.4in; /* Leaves bottom-right clear for KDP barcode */
+    }
+
+    .preview-card {
+      background: #ffffff;
+      border: 3px solid #facc15;
+      border-radius: 10px;
+      padding: 6px;
+      width: 1.75in;
+      height: 2.25in;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .preview-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    /* Reserved KDP Barcode Safe Zone (bottom-right of back cover) */
+    .barcode-safe-note {
+      position: absolute;
+      right: 0.35in;
+      bottom: 0.375in;
+      width: 2.0in;
+      height: 1.2in;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.92);
+      color: #64748b;
+      font-size: 7.5pt;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    /* Center: Spine */
+    .spine {
+      width: {{ spine_width_in }}in;
+      height: {{ total_height_in }}in;
+      background: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .spine-text {
+      writing-mode: vertical-rl;
+      font-size: 9pt;
+      font-weight: 700;
+      color: #facc15;
+      white-space: nowrap;
+      letter-spacing: 0.05em;
+    }
+
+    /* Right: Front Cover (8.5in trim + 0.125in bleed) */
+    .front-cover {
+      width: 8.625in;
+      height: {{ total_height_in }}in;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 0.65in 0.775in 0.65in 0.65in;
+      background: linear-gradient(180deg, #38bdf8 0%, #1d4ed8 100%);
+      overflow: hidden;
+    }
+
+    .front-bg-art {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 0;
+    }
+
+    .front-overlay {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+    }
+
+    .front-top-card {
+      background: rgba(255, 255, 255, 0.94);
+      color: #0f172a;
+      border: 4px solid #0f172a;
+      border-radius: 20px;
+      padding: 20px 26px;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+    }
+
+    .front-series {
+      display: inline-block;
+      background: #facc15;
+      color: #0f172a;
+      font-size: 9.5pt;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 4px 14px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .front-title {
+      font-size: 32pt;
+      font-weight: 900;
+      line-height: 1.12;
+      color: #0f172a;
+      margin-bottom: 8px;
+    }
+
+    .front-subtitle {
+      font-size: 13.5pt;
+      font-weight: 600;
+      color: #334155;
+      line-height: 1.35;
+    }
+
+    .front-bottom-bar {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .front-pill {
+      background: rgba(15, 23, 42, 0.9);
+      color: #ffffff;
+      border: 2px solid #facc15;
+      border-radius: 999px;
+      padding: 7px 18px;
+      font-size: 11pt;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div class="cover-wrap">
+    <!-- BACK COVER -->
+    <section class="back-cover">
+      <div>
+        <span class="back-badge">{{ labels.back_badge }}</span>
+        <h2 class="back-title">{{ meta.title }}</h2>
+        <div class="back-desc">{{ description }}</div>
+        <ul class="back-highlights">
+          <li>&#10003; {{ labels.bullet_1 }}</li>
+          <li>&#10003; {{ labels.bullet_2 }}</li>
+          <li>&#10003; {{ labels.bullet_3 }}</li>
+        </ul>
+      </div>
+
+      {% if sample_images %}
+        <div class="preview-strip">
+          {% for uri in sample_images %}
+            <div class="preview-card">
+              <img src="{{ uri }}" alt="Interior sample" />
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <div class="barcode-safe-note">ISBN Barcode Area<br/>(Amazon KDP)</div>
+    </section>
+
+    <!-- SPINE -->
+    <section class="spine">
+      {% if allow_spine_text %}
+        <div class="spine-text">{{ meta.title }}</div>
+      {% endif %}
+    </section>
+
+    <!-- FRONT COVER -->
+    <section class="front-cover">
+      {% if cover_art_uri %}
+        <img class="front-bg-art" src="{{ cover_art_uri }}" alt="Cover Art" />
+      {% endif %}
+      <div class="front-overlay">
+        <div class="front-top-card">
+          <div class="front-series">{{ meta.series_name }} &bull; Vol. {{ book.volume_number }}</div>
+          <h1 class="front-title">{{ meta.title }}</h1>
+          <p class="front-subtitle">{{ meta.subtitle }}</p>
+        </div>
+
+        <div class="front-bottom-bar">
+          <span class="front-pill">{{ meta.target_age }}</span>
+          <span class="front-pill">{{ meta.bible_translation }}</span>
+          <span class="front-pill">{{ book.num_days }} {{ labels.days_suffix }}</span>
+        </div>
+      </div>
+    </section>
+  </div>
+</body>
+</html>

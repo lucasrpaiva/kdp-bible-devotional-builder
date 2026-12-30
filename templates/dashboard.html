@@ -410,7 +410,12 @@
                 <a class="btn btn-primary btn-sm" href="/download-pdf/{{ pdf.name }}" target="_blank">Baixar {{ pdf.name }} ({{ pdf.size_kb }} KB)</a>
               {% endfor %}
               <button class="btn btn-green btn-sm" onclick="rebuildPdfs({{ vol.volume_number }}, this)">Recompilar PDFs KDP</button>
-              <button class="btn btn-outline btn-sm" onclick="loadKdpSeo({{ vol.volume_number }})">SEO &amp; Capa KDP</button>
+              <label class="btn btn-outline btn-sm" style="margin:0; cursor:pointer;">
+                Upload Arte Capa
+                <input type="file" accept="image/*" style="display:none;" onchange="uploadCoverArt({{ vol.volume_number }}, this)" />
+              </label>
+              <button class="btn btn-outline btn-sm" onclick="buildCovers({{ vol.volume_number }}, this)">Gerar Capa + Contracapa ({{ vol.cover_dims.total_width_in }}×{{ vol.cover_dims.total_height_in }} in)</button>
+              <button class="btn btn-outline btn-sm" onclick="loadKdpSeo({{ vol.volume_number }})">SEO &amp; Prompt de Capa</button>
             </div>
 
             {% if vol.day_cards %}
@@ -586,6 +591,40 @@
         setTimeout(() => location.reload(), 600);
       } catch (err) {
         setProgress(100, "Erro no upload", err.message, true);
+      }
+    }
+
+    async function uploadCoverArt(volNum, inputEl) {
+      const file = inputEl.files[0];
+      if (!file) return;
+      const formData = new FormData();
+      formData.append("file", file);
+      setProgress(50, `Enviando arte colorida da capa (Vol. ${volNum})...`, file.name);
+      try {
+        const res = await fetch(`/api/upload-cover/${volNum}`, {
+          method: "POST",
+          body: formData,
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Erro no upload da capa");
+        setProgress(100, "Arte da capa salva em 300 DPI!", "Atualizando painel...");
+        setTimeout(() => location.reload(), 600);
+      } catch (err) {
+        setProgress(100, "Erro no upload da capa", err.message, true);
+      }
+    }
+
+    async function buildCovers(volNum, btn) {
+      btn.disabled = true;
+      const old = btn.textContent;
+      btn.textContent = "Gerando Capas...";
+      try {
+        await postJson(`/api/build-cover/${volNum}`, {});
+        location.reload();
+      } catch (err) {
+        alert("Erro ao gerar capas: " + err.message);
+        btn.disabled = false;
+        btn.textContent = old;
       }
     }
 
