@@ -27,6 +27,7 @@ COVER_LABELS: dict[str, dict[str, str]] = {
         "bullet_1": "Fiel às Escrituras (NVI) — sem acréscimos extrabíblicos",
         "bullet_2": "Página dupla com verso em branco: zero manchas de canetinha no texto",
         "bullet_3": "Oração em 1ª pessoa + conversa em família todos os dias",
+        "by_author": "Por Lucas Rodrigues Paiva",
     },
     "en": {
         "back_badge": "Devotional & Coloring Book",
@@ -34,6 +35,7 @@ COVER_LABELS: dict[str, dict[str, str]] = {
         "bullet_1": "100% faithful to Scripture (NIV) — zero extra-biblical additions",
         "bullet_2": "Single-sided coloring spreads prevent marker bleed-through",
         "bullet_3": "Daily child prayer + practical family conversation prompts",
+        "by_author": "By Lucas Rodrigues Paiva",
     },
 }
 

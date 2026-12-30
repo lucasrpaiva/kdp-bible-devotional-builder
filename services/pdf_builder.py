@@ -31,6 +31,8 @@ LOCALE_LABELS: dict[str, dict[str, str]] = {
             "para que você possa colorir com lápis de cor, giz de cera ou canetinhas sem manchar o texto nem o próximo desenho."
         ),
         "belongs_note": "Leia, converse em família e pinte com alegria!",
+        "by_author": "Por Lucas Rodrigues Paiva",
+        "copyright_notice": "© 2026 Lucas Rodrigues Paiva. Todos os direitos reservados.",
         "draft_placeholder_title": "RASCUNHO — ESPAÇO DA ILUSTRAÇÃO (2550×3300 px)",
         "bleed_guard_note": "Página em branco para proteger contra manchas de canetinha ao colorir.",
         "closing_badge": "JORNADA CONCLUÍDA!",
@@ -66,6 +68,8 @@ LOCALE_LABELS: dict[str, dict[str, str]] = {
             "so kids can use crayons, colored pencils, or markers without bleeding onto any text or illustration."
         ),
         "belongs_note": "Read together, talk about God's Word, and have fun coloring!",
+        "by_author": "By Lucas Rodrigues Paiva",
+        "copyright_notice": "© 2026 Lucas Rodrigues Paiva. All rights reserved.",
         "draft_placeholder_title": "DRAFT MODE — ILLUSTRATION PLACEHOLDER (2550×3300 px)",
         "bleed_guard_note": "Blank page to prevent marker bleed-through while coloring.",
         "closing_badge": "JOURNEY COMPLETE!",

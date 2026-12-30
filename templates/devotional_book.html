@@ -535,6 +535,7 @@
       <div class="volume-label">{{ labels.volume }} {{ book.volume_number }}</div>
       <h1 class="book-title">{{ meta.title }}</h1>
       <p class="book-subtitle">{{ meta.subtitle }}</p>
+      <p style="font-size: 11.5pt; font-weight: 700; color: #333333; margin-bottom: 18px;">{{ labels.by_author }}</p>
       <div class="meta-badges">
         <span>{{ meta.target_age }}</span>
         <span>{{ labels.translation_prefix }} {{ meta.bible_translation }}</span>
@@ -547,6 +548,7 @@
   <section class="front-page copyright-page">
     <h3>{{ meta.title }}</h3>
     <p>{{ meta.series_name }} — {{ labels.volume }} {{ book.volume_number }}</p>
+    <p><strong>{{ labels.copyright_notice }}</strong></p>
     <p>{{ labels.scripture_notice }}</p>
     <p>{{ labels.coloring_tip }}</p>
   </section>
