@@ -748,9 +748,22 @@ def rebuild_volume_pdfs(volume_number: int) -> dict[str, object]:
 
     pdf_service = PDFBuilderService(settings)
     generated = pdf_service.build_all(book=book, languages=["pt", "en"], draft_mode=False)
+
+    # Also rebuild wraparound KDP Cover PDFs (Front + Spine + Back) with latest cover/back-cover art
+    seo_data = _read_json_safe(settings.books_dir / f"vol_{volume_number:02d}_kdp_seo.json", {})
+    cover_service = CoverBuilderService(settings)
+    pt_cover = cover_service.build_cover_pdf(
+        book, "pt", description_override=seo_data.get("description_pt")
+    )
+    en_cover = cover_service.build_cover_pdf(
+        book, "en", description_override=seo_data.get("description_en")
+    )
+    generated["cover_pt"] = str(pt_cover)
+    generated["cover_en"] = str(en_cover)
+
     _record_activity(
         volume_number,
-        "PDFs KDP recompilados",
+        "PDFs KDP (Miolo + Capas) recompilados",
         ", ".join(Path(p).name for p in generated.values()),
     )
     return {"status": "ok", "generated_files": generated}
