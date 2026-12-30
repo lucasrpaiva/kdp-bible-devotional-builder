@@ -292,31 +292,24 @@ class ImageProcessorService:
         offset_y = (target_h - new_h) // 2
         canvas[offset_y : offset_y + new_h, offset_x : offset_x + new_w] = resized
 
-        # Light denoising before thresholding
+        # Light denoising before edge-preserving thresholding
         blurred = cv2.GaussianBlur(canvas, (3, 3), 0)
 
-        # If background is mostly white (>= 65% light pixels), use crisp global binary threshold.
-        # Otherwise (shaded/colored AI output), use adaptive thresholding so backgrounds stay white
-        # and only outlines become black.
-        white_ratio = float(np.mean(blurred > 200))
-        if white_ratio >= 0.65:
-            _, binary = cv2.threshold(blurred, thresh_val, 255, cv2.THRESH_BINARY)
-        else:
-            binary = cv2.adaptiveThreshold(
-                blurred,
-                255,
-                cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
-                cv2.THRESH_BINARY,
-                25,
-                12,
-            )
+        # Always use adaptive thresholding so any dark-filled areas (tree canopies,
+        # bushes, small fish, lakes) stay hollow white inside and only crisp outlines
+        # become black (#000000) on pure white (#FFFFFF).
+        binary = cv2.adaptiveThreshold(
+            blurred,
+            255,
+            cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
+            cv2.THRESH_BINARY,
+            19,
+            9,
+        )
 
-        # Remove tiny isolated black noise specks, then slightly thicken black outlines
-        # (eroding white pixels thickens black lines for a bold marker coloring-book feel)
+        # Clean tiny isolated noise specks without bloating small shapes into black blobs
         kernel = np.ones((2, 2), np.uint8)
         cleaned = cv2.morphologyEx(binary, cv2.MORPH_CLOSE, kernel)
-        bold_kernel = np.ones((3, 3), np.uint8)
-        cleaned = cv2.erode(cleaned, bold_kernel, iterations=1)
 
         # Convert to RGB Pillow image containing strictly (0,0,0) and (255,255,255)
         rgb_array = cv2.cvtColor(cleaned, cv2.COLOR_GRAY2RGB)
