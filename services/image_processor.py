@@ -22,6 +22,15 @@ from schemas.book_schema import BookBilingual, CharacterSheet, DevotionalDayBili
 logger = logging.getLogger(__name__)
 
 STYLE_PRESETS: dict[str, str] = {
+    "bobbie_goods": (
+        "Bobbie Goods style cozy kawaii coloring book page, cute chubby anthropomorphic teddy bears "
+        "and floppy-eared puppies with tiny black dot eyes and tiny simple noses, thick uniform "
+        "hand-drawn black marker monoline outlines, complete layered cozy scene spanning foreground, "
+        "midground, and background so it never feels empty, all plants, trees, leaves, and nature "
+        "elements drawn with large simple stylized shapes and wide line spacing, zero micro-veins, "
+        "zero fine-line textures, no dense clusters of tiny shapes, hollow white shapes easy to color, "
+        "pure white background, clean empty sky, no shading, no solid black fills, no gradients, no grayscale."
+    ),
     "storybook_classic": (
         "Classic children's storybook coloring book page, friendly expressive 2D cartoon "
         "illustration, thick clean black outlines, complete layered scene spanning foreground, "
@@ -50,7 +59,7 @@ STYLE_PRESETS: dict[str, str] = {
     ),
 }
 
-COLORING_BOOK_STYLE_PREFIX = STYLE_PRESETS["storybook_classic"]
+COLORING_BOOK_STYLE_PREFIX = STYLE_PRESETS["bobbie_goods"]
 
 NEGATIVE_CONSTRAINTS = (
     "No words, no letters, no title, no signature, no watermark, no speech bubbles, "

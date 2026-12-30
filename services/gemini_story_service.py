@@ -54,10 +54,11 @@ REGRAS INEGOCIÁVEIS DE FIDELIDADE BÍBLICA (GUARDRAILS):
      3) Composição em 3 camadas (sem parecer vazio nem poluído): descreva primeiro plano, plano médio e fundo
         (ex: pedras/flores grandes simples na frente; personagem + ação principal no meio; colinas suaves, árvores
         estilizadas ou nuvens fofas ao fundo). Use APENAS formas grandes, simples e estilizadas com espaçamento
-        amplo entre as linhas — nunca aglomerados densos de detalhes minúsculos, cardumes de peixinhos ou texturas
+        amplas entre as linhas — nunca aglomerados densos de detalhes minúsculos, cardumes de peixinhos ou texturas
         finas de folhas (em cenas marinhas, use apenas 1 baleia grande fofa totalmente submersa + 2 peixes grandes).
-        Retrate personagens no estilo clássico de livro infantil 2D (friendly expressive children's storybook
-        cartoon characters, consistent outfits and features; mix of solo and group scenes when biblically accurate).
+        Retrate os personagens no estilo fofo "Bobbie Goods" (cute chubby anthropomorphic teddy bears and
+        floppy-eared puppies with tiny black dot eyes, simple cozy biblical tunics, consistent outfits and features;
+        mix of solo and group scenes when biblically accurate).
      4) Se a passagem ainda não tiver animais/pessoas (ex: Dias 1 a 4 da Criação), NÃO coloque pessoas nem animais;
         se houver zonas distintas (ex: céu e mar), separe espacialmente ("Upper sky: ... Lower underwater sea: ...").
    - CHECKLIST ANTES DE RETORNAR O JSON:

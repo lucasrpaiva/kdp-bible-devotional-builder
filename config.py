@@ -19,7 +19,7 @@ class Settings(BaseSettings):
 
     # Image provider: "huggingface", "cloudflare", "pollinations", or "gemini"
     image_provider: str = "pollinations"
-    image_style: str = "storybook_classic"
+    image_style: str = "bobbie_goods"
     pollinations_model: str = "flux"
     hf_token: str = ""
     hf_image_model: str = "black-forest-labs/FLUX.1-schnell"
