@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from fastapi import BackgroundTasks, FastAPI, HTTPException
+from fastapi import BackgroundTasks, FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from pydantic import BaseModel
@@ -142,13 +142,16 @@ def dashboard() -> HTMLResponse:
                 "approval_state": st.get("state", "pending_review"),
                 "edit_count": st.get("edit_count", 0),
                 "images": [],
+                "day_cards": [],
                 "pdfs": [],
             }
         return vol_map[vnum]
 
+    img_service = ImageProcessorService(settings)
+
     for b in sorted(settings.books_dir.glob("vol_*.json")):
         vnum = _extract_vol_num(b.name)
-        if vnum is None:
+        if vnum is None or b.name.endswith("_kdp_seo.json"):
             continue
         vol = _ensure_vol(vnum)
         data = _read_json_safe(b, {})
@@ -178,6 +181,46 @@ def dashboard() -> HTMLResponse:
                     "name": img.name,
                     "day_label": day_m.group(1) if day_m else img.name,
                     "mtime": int(img.stat().st_mtime),
+                }
+            )
+
+    # Build per-day cards (prompt + image status) for hybrid mode
+    for vnum, vol in vol_map.items():
+        src_name = vol["bilingual_file"] or vol["pt_draft_file"]
+        if not src_name:
+            continue
+        book_json = _read_json_safe(settings.books_dir / src_name, {})
+        raw_chars = book_json.get("character_sheets", [])
+        from schemas.book_schema import CharacterSheet, DevotionalDayBilingual, LocalizedDayContent, BiblicalAudit
+
+        chars = [CharacterSheet.model_validate(c) for c in raw_chars]
+        for day_dict in book_json.get("days", []):
+            dnum = int(day_dict["day_number"])
+            pt_data = day_dict["pt"]
+            # Build temporary DevotionalDayBilingual just to reuse build_full_prompt
+            temp_day = DevotionalDayBilingual(
+                day_number=dnum,
+                audit=BiblicalAudit.model_validate(day_dict["audit"]),
+                pt=LocalizedDayContent.model_validate(pt_data),
+                en=LocalizedDayContent.model_validate(day_dict.get("en", pt_data)),
+                scene_prompt_en=day_dict["scene_prompt_en"],
+            )
+            full_prompt = img_service.build_full_prompt(temp_day, chars)
+            img_name = f"vol_{vnum:02d}_day_{dnum:02d}.png"
+            img_path = settings.images_dir / f"vol_{vnum:02d}" / img_name
+            vol["day_cards"].append(
+                {
+                    "day_number": dnum,
+                    "day_label": f"{dnum:02d}",
+                    "title": pt_data.get("title", f"Dia {dnum}"),
+                    "caption": pt_data.get("illustration_caption", ""),
+                    "full_prompt": full_prompt,
+                    "has_image": img_path.exists(),
+                    "image_url": (
+                        f"/view-image/vol_{vnum:02d}/{img_name}?v={int(img_path.stat().st_mtime)}"
+                        if img_path.exists()
+                        else None
+                    ),
                 }
             )
 
@@ -582,6 +625,85 @@ def preview_style(request: PreviewStyleRequest) -> FileResponse:
     out_path = settings.images_dir / f"preview_{request.style}.png"
     img_service.process_to_kdp_lineart(raw_bytes, out_path)
     return FileResponse(path=str(out_path), media_type="image/png", filename=out_path.name)
+
+
+@app.post("/api/upload-image/{volume_number}/{day_number}")
+async def upload_day_image(
+    volume_number: int,
+    day_number: int,
+    file: UploadFile = File(...),
+) -> dict[str, object]:
+    """Recebe uma imagem (ex: gerada no chat do Gemini), converte para 300 DPI P&B e salva no volume."""
+    settings = get_settings()
+    raw_bytes = await file.read()
+    if not raw_bytes:
+        raise HTTPException(status_code=400, detail="Arquivo de imagem vazio.")
+
+    vol_dir = settings.images_dir / f"vol_{volume_number:02d}"
+    vol_dir.mkdir(parents=True, exist_ok=True)
+    img_name = f"vol_{volume_number:02d}_day_{day_number:02d}.png"
+    out_path = vol_dir / img_name
+
+    img_service = ImageProcessorService(settings)
+    try:
+        img_service.process_to_kdp_lineart(raw_bytes, out_path)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Falha ao processar imagem: {exc}") from exc
+
+    # Update image_filename in saved JSONs if present
+    for suffix in ("_pt_draft.json", "_bilingual.json", "_bilingual_with_images.json"):
+        jpath = settings.books_dir / f"vol_{volume_number:02d}{suffix}"
+        if jpath.exists():
+            data = _read_json_safe(jpath, None)
+            if isinstance(data, dict):
+                for d in data.get("days", []):
+                    if d.get("day_number") == day_number:
+                        d["image_filename"] = str(out_path)
+                jpath.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    _record_activity(
+        volume_number,
+        f"Imagem Dia {day_number:02d} atualizada (Upload)",
+        "Convertida para 2550×3300 px @ 300 DPI",
+    )
+    return {
+        "status": "ok",
+        "image_url": f"/view-image/vol_{volume_number:02d}/{img_name}?v={int(out_path.stat().st_mtime)}",
+    }
+
+
+@app.post("/api/rebuild-pdf/{volume_number}")
+def rebuild_volume_pdfs(volume_number: int) -> dict[str, object]:
+    """Recompila os PDFs finais (PT e EN) usando as imagens atuais salvas em disco."""
+    settings = get_settings()
+    bilingual_path = settings.books_dir / f"vol_{volume_number:02d}_bilingual.json"
+    bilingual_img_path = settings.books_dir / f"vol_{volume_number:02d}_bilingual_with_images.json"
+    draft_path = settings.books_dir / f"vol_{volume_number:02d}_pt_draft.json"
+
+    if bilingual_img_path.exists():
+        book = BookBilingual.model_validate_json(bilingual_img_path.read_text(encoding="utf-8"))
+    elif bilingual_path.exists():
+        book = BookBilingual.model_validate_json(bilingual_path.read_text(encoding="utf-8"))
+    elif draft_path.exists():
+        pt_draft = BookDraftPT.model_validate_json(draft_path.read_text(encoding="utf-8"))
+        book = GeminiStoryService(settings).sync_en_from_pt(pt_draft)
+        bilingual_path.write_text(book.model_dump_json(indent=2), encoding="utf-8")
+    else:
+        raise HTTPException(status_code=404, detail=f"Volume {volume_number} não encontrado.")
+
+    for day in book.days:
+        img_path = settings.images_dir / f"vol_{volume_number:02d}" / f"vol_{volume_number:02d}_day_{day.day_number:02d}.png"
+        if img_path.exists():
+            day.image_filename = str(img_path)
+
+    pdf_service = PDFBuilderService(settings)
+    generated = pdf_service.build_all(book=book, languages=["pt", "en"], draft_mode=False)
+    _record_activity(
+        volume_number,
+        "PDFs KDP recompilados",
+        ", ".join(Path(p).name for p in generated.values()),
+    )
+    return {"status": "ok", "generated_files": generated}
 
 
 @app.post("/api/kdp-seo/{volume_number}")
