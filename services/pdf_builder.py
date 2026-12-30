@@ -27,11 +27,28 @@ LOCALE_LABELS: dict[str, dict[str, str]] = {
             "Todos os relatos são fiéis ao texto bíblico."
         ),
         "coloring_tip": (
-            "Dica para a família: Cada desenho fica na página da direita para que você possa "
-            "colorir com lápis de cor, giz de cera ou canetinhas sem manchar a próxima ilustração."
+            "Dica para a família: Cada desenho fica na página da direita com o verso em branco "
+            "para que você possa colorir com lápis de cor, giz de cera ou canetinhas sem manchar o texto nem o próximo desenho."
         ),
         "belongs_note": "Leia, converse em família e pinte com alegria!",
         "draft_placeholder_title": "RASCUNHO — ESPAÇO DA ILUSTRAÇÃO (2550×3300 px)",
+        "bleed_guard_note": "Página em branco para proteger contra manchas de canetinha ao colorir.",
+        "closing_badge": "JORNADA CONCLUÍDA!",
+        "closing_title": "Parabéns por Completar Este Livro!",
+        "closing_message": (
+            "Você leu a Palavra de Deus, orou, conversou em família e deu vida a cada história com suas cores. "
+            "Mas a grande história de Deus com o seu povo está apenas começando..."
+        ),
+        "cert_title": "Certificado de Leitura e Pintura",
+        "cert_body": "Certificamos que",
+        "cert_completed": "concluiu com alegria todos os",
+        "cert_date": "Data:",
+        "next_vol_label": "CONTINUA NO PRÓXIMO LIVRO",
+        "next_vol_title": "Acompanhe os Próximos Capítulos!",
+        "next_vol_desc": (
+            "No próximo volume da Série Jornada Cronológica Bíblica Infantil, vamos descobrir novas "
+            "aventuras de fé, obediência e promessas de Deus. Nos vemos no próximo volume!"
+        ),
     },
     "en": {
         "volume": "Volume",
@@ -45,11 +62,28 @@ LOCALE_LABELS: dict[str, dict[str, str]] = {
             "New International Version® (NIV®). All stories remain faithful to the biblical text."
         ),
         "coloring_tip": (
-            "Family Tip: Every coloring page is placed on the right-hand page so kids can use "
-            "crayons, colored pencils, or markers without bleeding onto the next illustration."
+            "Family Tip: Every coloring page is placed on the right-hand page with a blank back "
+            "so kids can use crayons, colored pencils, or markers without bleeding onto any text or illustration."
         ),
         "belongs_note": "Read together, talk about God's Word, and have fun coloring!",
         "draft_placeholder_title": "DRAFT MODE — ILLUSTRATION PLACEHOLDER (2550×3300 px)",
+        "bleed_guard_note": "Blank page to prevent marker bleed-through while coloring.",
+        "closing_badge": "JOURNEY COMPLETE!",
+        "closing_title": "Congratulations on Finishing This Book!",
+        "closing_message": (
+            "You read God's Word, prayed, talked together as a family, and brought every story to life with your colors. "
+            "And God's amazing story with His people is just getting started..."
+        ),
+        "cert_title": "Reading & Coloring Certificate",
+        "cert_body": "This certifies that",
+        "cert_completed": "joyfully completed all",
+        "cert_date": "Date:",
+        "next_vol_label": "CONTINUES IN THE NEXT BOOK",
+        "next_vol_title": "Get Ready for the Next Chapters!",
+        "next_vol_desc": (
+            "In the next volume of the Children's Chronological Bible Journey series, we will explore new "
+            "adventures of faith, obedience, and God's promises. See you in the next volume!"
+        ),
     },
 }
 

@@ -25,7 +25,7 @@ COVER_LABELS: dict[str, dict[str, str]] = {
         "back_badge": "Devocional & Livro para Colorir",
         "days_suffix": "Dias",
         "bullet_1": "Fiel às Escrituras (NVI) — sem acréscimos extrabíblicos",
-        "bullet_2": "Página dupla: devocional à esquerda e desenho grande à direita",
+        "bullet_2": "Página dupla com verso em branco: zero manchas de canetinha no texto",
         "bullet_3": "Oração em 1ª pessoa + conversa em família todos os dias",
     },
     "en": {
@@ -51,8 +51,11 @@ class CoverBuilderService:
 
     @staticmethod
     def calculate_dimensions(num_days: int) -> dict[str, Any]:
-        """Compute exact KDP wraparound dimensions based on interior page count."""
-        total_pages = 3 + (num_days * 2)
+        """Compute exact KDP wraparound dimensions based on interior page count.
+
+        Layout: 3 front pages + (num_days * 4: devotional, coloring, 2 anti-bleed blank pages) + 1 closing page.
+        """
+        total_pages = 4 + (num_days * 4)
         spine_in = round(total_pages * KDP_WHITE_PAPER_THICKNESS_IN, 4)
         total_w_in = round((KDP_TRIM_WIDTH_IN * 2) + (KDP_BLEED_IN * 2) + spine_in, 4)
         total_h_in = round(KDP_TRIM_HEIGHT_IN + (KDP_BLEED_IN * 2), 4)
