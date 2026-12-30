@@ -20,11 +20,13 @@ LOCALE_LABELS: dict[str, dict[str, str]] = {
         "day": "DIA",
         "days_suffix": "Dias",
         "translation_prefix": "Bíblia",
+        "short_translation": "NVI",
         "prayer_title": "Oração do Dia",
         "talk_title": "Converse Sobre Isso",
         "scripture_notice": (
-            "As citações bíblicas deste livro foram extraídas da Nova Versão Internacional (NVI). "
-            "Todos os relatos são fiéis ao texto bíblico."
+            "Os devocionais apresentam adaptações explicativas das narrativas bíblicas para o público infantil, "
+            "acompanhadas de referências às passagens utilizadas. As citações bíblicas são identificadas conforme "
+            "a Nova Versão Internacional (NVI®). © 1993, 2000, 2011 por Biblica, Inc.® Todos os direitos reservados."
         ),
         "coloring_tip": (
             "Dica para a família: Cada desenho fica na página da direita com o verso em branco "
@@ -57,11 +59,13 @@ LOCALE_LABELS: dict[str, dict[str, str]] = {
         "day": "DAY",
         "days_suffix": "Days",
         "translation_prefix": "Bible",
+        "short_translation": "NIV",
         "prayer_title": "Today's Prayer",
         "talk_title": "Talk About It",
         "scripture_notice": (
-            "Scripture quotations in this book are taken from the Holy Bible, "
-            "New International Version® (NIV®). All stories remain faithful to the biblical text."
+            "These devotionals present explanatory adaptations of biblical narratives for children, "
+            "accompanied by references to the passages used. Scripture quotations are taken from the Holy Bible, "
+            "New International Version®, NIV®. Copyright © 1973, 1978, 1984, 2011 by Biblica, Inc.™ All rights reserved."
         ),
         "coloring_tip": (
             "Family Tip: Every coloring page is placed on the right-hand page with a blank back "
